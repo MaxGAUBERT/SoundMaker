@@ -195,15 +195,6 @@ export const TopBar = ({
         {selectedInstrument} - {selectedPattern}
       </div>
 
-      {/* Close Button */}
-      <button 
-        //onClick={onClose} 
-        className="px-1 py-2 left-0 static bg-gray-800 hover:bg-gray-700 rounded ml-4 transition-colors"
-        title="Close Piano Roll"
-        aria-label="Close Piano Roll"
-      >
-        <IoClose size={15} />
-      </button>
       {/* Mode Buttons */}
       {modeButtons.map(({ mode: buttonMode, onClick, icon, title }) => (
         <ModeButton

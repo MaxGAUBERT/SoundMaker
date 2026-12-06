@@ -247,7 +247,7 @@ export default function ChannelRack() {
   const canDelete = currentPattern?.ch.length > 1;
 
   return (
-    <div className="flex flex-col h-150">
+    <div className="flex flex-col h-180">
       {/* Header fixe */}
       <div style={{ backgroundColor: colorsComponent.Background, borderColor: colorsComponent.Border }} className="p-3 border-b flex-shrink-0">
         <div className="flex items-center gap-4 mb-3">
@@ -288,7 +288,7 @@ export default function ChannelRack() {
       </div>
 
       {/* Contenu scrollable */}
-      <div className="flex-1 p-2">
+      <div className="flex-1 p-2 max-h-100 overflow-y-auto">
         {currentPattern && (
           <div>
             <div className="overflow-x-auto">
@@ -326,7 +326,7 @@ export default function ChannelRack() {
             <button
               onClick={handleAddChannel}
               style={{ color: colorsComponent.Text, backgroundColor: colorsComponent.Background }}
-              className="mt-4 hover:bg-gray-700 px-4 py-2 rounded text-sm transition-colors w-13.5"
+              className=" hover:bg-gray-700 rounded text-sm transition-colors w-13.5"
             >
               <IoAddCircle title="Add channels" />
             </button>
