@@ -101,7 +101,7 @@ const ChannelRow = memo(({ ch, index, currentPatternID, currentStep, isPlaying,
           onBlur={confirmRename}
           onKeyDown={(e) => { if (e.key === 'Enter') confirmRename(); if (e.key === 'Escape') cancelRename(); }}
           autoFocus
-          style={{ color: colorsComponent.Text, backgroundColor: colorsComponent.background }}
+          style={{ color: colorsComponent.Text, backgroundColor: colorsComponent.Background }}
           className="w-24 text-sm sticky left-0 z-10 px-2 py-1 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
         />
         
@@ -113,7 +113,7 @@ const ChannelRow = memo(({ ch, index, currentPatternID, currentStep, isPlaying,
             setCurrentChannelID(ch.id)
           }}
           onMouseUp={(e) => e.stopPropagation()}
-          style={{ color: colorsComponent.Text, backgroundColor: colorsComponent.background }}
+          style={{ color: colorsComponent.Text, backgroundColor: colorsComponent.Background }}
           className="w-24 text-sm sticky left-0 z-10 flex items-center px-2 cursor-pointer hover:bg-gray-700 rounded transition-colors"
           title="Double-click to rename"
         >
@@ -124,7 +124,7 @@ const ChannelRow = memo(({ ch, index, currentPatternID, currentStep, isPlaying,
       <input
         type="file" accept="audio/*" title="Load Sample"
         onChange={(e) => loadSample(e, currentPatternID, ch.id)}
-        style={{ color: colorsComponent.Text }}
+        style={{ color: colorsComponent.Text, backgroundColor: colorsComponent.Background }}
         className="text-xs file:mr-2 file:py-1 file:px-2 file:rounded file:border-1 file:text-xs file:bg-gray-700 file:text-white hover:file:bg-gray-600"
       />
 
@@ -156,11 +156,11 @@ const ChannelRow = memo(({ ch, index, currentPatternID, currentStep, isPlaying,
             const v = e.target.value;
             setFillValue(isNaN(Number(v)) ? v : Number(v));
           }}
-          style={{ color: colorsComponent.Text, backgroundColor: colorsComponent.background }}
+          style={{ color: colorsComponent.Text, backgroundColor: colorsComponent.Background }}
           className="text-xs rounded px-1 py-0.5"
         >
           {[4, 8, 12, 16, 32, 64, "1/2", "1/4", "1/8"].map(n =>
-            <option className="hover:bg-gray-600 bg-gray-800" key={n} value={n}>{n}</option>
+            <option key={n} value={n}>{n}</option>
           )}
         </select>
 
@@ -249,9 +249,9 @@ export default function ChannelRack() {
   return (
     <div className="flex flex-col h-150">
       {/* Header fixe */}
-      <div style={{ backgroundColor: colorsComponent.background, borderColor: colorsComponent.Border }} className="p-3 border-b flex-shrink-0">
+      <div style={{ backgroundColor: colorsComponent.Background, borderColor: colorsComponent.Border }} className="p-3 border-b flex-shrink-0">
         <div className="flex items-center gap-4 mb-3">
-          <h2 className="text-white font-semibold text-lg">Channel Rack</h2>
+          <h2 style={{ color: colorsComponent.Text }} className="font-semibold text-lg">Channel Rack</h2>
 
           <select
             value={currentPatternID}
@@ -259,7 +259,7 @@ export default function ChannelRack() {
               setCurrentPatternID(Number(e.target.value));
             }}
             onMouseUp={e => e.stopPropagation()} 
-            style={{ backgroundColor: colorsComponent.background, color: colorsComponent.Text }}
+            style={{ backgroundColor: colorsComponent.Background, color: colorsComponent.Text }}
             className="px-3 py-1 rounded text-sm focus:outline-none focus:ring-2 focus:bg-gray-800 focus:ring-blue-500"
           >
             {patterns.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}

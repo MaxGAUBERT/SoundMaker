@@ -2,26 +2,43 @@ import { createContext, useContext, useState, useEffect, useMemo } from "react";
 
 // Contexte
 const ThemeContext = createContext(null);
+const darkModeQuery = "(prefers-color-scheme: dark)";
 
 export function ThemeProvider({ children }) {
   const [theme, setTheme] = useState(() => {
     if (typeof window === "undefined") return "light";
     return localStorage.getItem("theme") || "dark";
   });
+  const [systemTheme, setSystemTheme] = useState(() =>
+    typeof window !== "undefined" && window.matchMedia(darkModeQuery).matches ? "dark" : "light"
+  );
+  const resolvedTheme = theme === "system" ? systemTheme : theme;
+
+  useEffect(() => {
+    const preference = window.matchMedia(darkModeQuery);
+    const updateSystemTheme = ({ matches }) => setSystemTheme(matches ? "dark" : "light");
+
+    preference.addEventListener("change", updateSystemTheme);
+    updateSystemTheme(preference);
+    return () => preference.removeEventListener("change", updateSystemTheme);
+  }, []);
 
   // appliquer la classe HTML
   useEffect(() => {
     const root = document.documentElement;
 
-    root.classList.remove("light", "dark", "neon", "studio", "forest");
+    root.classList.remove("light", "dark", "neon", "studio", "forest", "system");
 
-    root.classList.add(theme);
+    root.classList.add(resolvedTheme);
+  }, [resolvedTheme]);
+
+  useEffect(() => {
     localStorage.setItem("theme", theme);
   }, [theme]);
 
   // Styles globaux dérivés du thème
   const themeStyles = useMemo(() => {
-    switch (theme) {
+    switch (resolvedTheme) {
       case "light":
         return {
           name: "light",
@@ -76,7 +93,7 @@ export function ThemeProvider({ children }) {
           accent: "#2563eb",
         };
     }
-  }, [theme]);
+  }, [resolvedTheme]);
 
   return (
     <ThemeContext.Provider value={{ theme, setTheme, themeStyles }}>

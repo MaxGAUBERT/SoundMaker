@@ -266,7 +266,7 @@ const Playlist = memo(() => {
         style={{ backgroundColor: colorsComponent.Background, borderColor: colorsComponent.Border }}
         className="p-3 border-b flex-shrink-0"
       >
-        <h2 className="text-white font-semibold text-lg mb-3">Playlist</h2>
+        <h2 style={{ color: colorsComponent.Text }} className="font-semibold text-lg mb-3">Playlist</h2>
 
         <div className="grid grid-cols-8 gap-4 mb-3">
           <div>

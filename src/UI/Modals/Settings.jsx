@@ -20,7 +20,7 @@ function Settings({
   const overlayRef = useRef(null);
   const firstFocusableRef = useRef(null);
   const {settings, updateSetting} = useSettings();
-  const {theme} = useTheme();
+  const {theme, setTheme, themeStyles} = useTheme();
 
   useEffect(() => { setActive(initialTab); }, [initialTab]);
 
@@ -49,7 +49,9 @@ function Settings({
        <select
           value={theme}
           onChange={(e) => setTheme(e.target.value)}
-          className="border rounded p-1 bg-gray-100 dark:bg-gray-200"
+          aria-label="Thème"
+          className="border rounded p-1"
+          style={{ backgroundColor: themeStyles.panel, color: themeStyles.text }}
         >
           <option value="light">Clair</option>
           <option value="dark">Sombre</option>
@@ -222,4 +224,4 @@ function Settings({
   );
 }
 
-export default Settings; 
+export default Settings;
