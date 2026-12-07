@@ -1,4 +1,4 @@
-import { useState, useRef, memo} from "react";
+import { useState, useRef, useMemo, memo} from "react";
 import { useChannelStore } from "../stores/useChannelStore";
 import { useTransport } from "../Contexts/features/TransportContext";
 import { useGlobalColorContext } from "../Contexts/UI/GlobalColorContext";
@@ -6,7 +6,7 @@ import { IoAddCircle, IoAddOutline } from "react-icons/io5";
 import { MdClearAll, MdDelete } from "react-icons/md";
 import { BsBarChartSteps } from "react-icons/bs";
 import { FaClone, FaFill } from "react-icons/fa";
-
+import { getFXSlots, MAX_INSERT_SLOT } from "./FXChain/fxSettings";
 
 const Cell = memo(({ value, index, currentStep, isPlaying, onToggle, onFill, onClear }) => {
   const state = useTransport();
@@ -36,12 +36,13 @@ const Cell = memo(({ value, index, currentStep, isPlaying, onToggle, onFill, onC
 const ChannelRow = memo(({ ch, index, currentPatternID, currentStep, isPlaying,
   colorsComponent, canDelete, isDragging, dragOverIndex, dragIndexRef,
   toggleCell, fillSteps, clearCell, renameChannel, loadSample, deleteChannel, 
-  moveChannel, setDragOverIndex, setIsDragging, updateDuration, updateMute, clearSteps
+  moveChannel, setDragOverIndex, setIsDragging, updateDuration, updateMute, clearSteps, fxSlot, updateFXSlot
 }) => {
   
   const [renamingChannelId, setRenamingChannelId] = useState(null);
   const [newName, setNewName] = useState("");
   const [fillValue, setFillValue] = useState(4);
+  const [slotDraft, setSlotDraft] = useState(null);
   const setCurrentChannelID = useChannelStore(s => s.setCurrentChannelID);
 
   function startRename() { setRenamingChannelId(ch.id); setNewName(ch.name); }
@@ -146,7 +147,27 @@ const ChannelRow = memo(({ ch, index, currentPatternID, currentStep, isPlaying,
           <option className="hover:bg-gray-500 bg-gray-800" key={n} value={n}>{n}</option>
         )}
       </select>
-  
+
+      <input
+        type="number"
+        min={1}
+        max={MAX_INSERT_SLOT}
+        value={slotDraft ?? fxSlot ?? ""}
+        aria-label={`Slot FX — ${ch.name}`}
+        aria-invalid={slotDraft !== null && slotDraft !== ""}
+        title={slotDraft ? "Choisis un insert libre entre 1 et 100" : "Assigner à un insert FX libre"}
+        onChange={event => {
+          const value = event.target.value;
+          const accepted = value !== "" && updateFXSlot(ch.id, Number(value));
+          setSlotDraft(accepted ? null : value);
+        }}
+        onBlur={() => setSlotDraft(null)}
+        onKeyDown={event => {
+          if (event.key === "Enter" || event.key === "Escape") event.currentTarget.blur();
+        }}
+        style={{ color: colorsComponent.Text, backgroundColor: colorsComponent.Background }}
+        className="w-16 shrink-0 rounded px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-red-500"
+      />
     
     <div className="flex flex-col gap-1">
       <div className="flex items-center gap-1">
@@ -237,6 +258,8 @@ export default function ChannelRack() {
   const updateDuration      = useChannelStore(s => s.updateDuration);
   const updateMute          = useChannelStore(s => s.updateMute);
   const clearSteps          = useChannelStore(s => s.clearSteps);
+  const updateFXSlot         = useChannelStore(s => s.updateFXSlot);
+  const fxSlots = useMemo(() => getFXSlots(patterns), [patterns]);
   const { colorsComponent } = useGlobalColorContext();
   const { isPlaying, currentStep } = useTransport();
 
@@ -318,6 +341,8 @@ export default function ChannelRack() {
                     updateDuration={updateDuration}
                     updateMute={updateMute}
                     clearSteps={clearSteps}
+                    fxSlot={fxSlots.get(ch.id)}
+                    updateFXSlot={updateFXSlot}
                   />
                 ))}
               </div>

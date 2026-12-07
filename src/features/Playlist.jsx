@@ -176,7 +176,7 @@ const Playlist = memo(() => {
 
   const tracksWithGrid = useMemo(() =>
     playlistTracks.map(t => ({ ...t, grid: getTrackGrid(t.id) })),
-    [playlistTracks, getTrackGrid, clips] 
+    [playlistTracks, getTrackGrid, clips, pCols] 
   );
 
   const placePattern = useCallback(
@@ -205,14 +205,17 @@ const Playlist = memo(() => {
     setSelection(from, to);
   }
 
-   useEffect(() => {
-   const stop = () => {
+  useEffect(() => {
+    const stop = () => {
       clearTimeout(holdTimer.current);
-      stopSelection();  
-   };
-   document.addEventListener("mouseup", stop);
-   return () => document.removeEventListener("mouseup", stop);
-   }, [stopSelection]);
+      stopSelection();
+    };
+    document.addEventListener("mouseup", stop);
+    return () => {
+      clearTimeout(holdTimer.current);
+      document.removeEventListener("mouseup", stop);
+    };
+  }, [stopSelection]);
 
   const headerRow = useMemo(() => {
     const totalHeaderCells = pCols * HEADER_PER_COL;
@@ -251,7 +254,7 @@ const Playlist = memo(() => {
         })}
       </div>
     );
-  }, [pCols, selectedIds, colorsComponent]);
+  }, [pCols, selectedIds, colorsComponent, startSelection, setSelection, clearSelection]);
 
   const patternMap = useMemo(() => {
     const map = Object.create(null);

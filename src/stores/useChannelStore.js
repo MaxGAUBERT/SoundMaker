@@ -1,6 +1,8 @@
 // stores/useChannelStore.js
 import { create } from 'zustand';
-import { DRUM_SAMPLES, DEFAULT_CHANNELS } from '../hooks/Samples/useSamples';
+import { DEFAULT_CHANNELS } from '../hooks/Samples/useSamples';
+import { syncFXSettings } from '../features/FXChain/fxAudio';
+import { channelKey, getFXSlots, isInsertSlot, MASTER, readFXTracks, readTrackSettings, updateFXSettings } from '../features/FXChain/fxSettings';
 
 
 export const PATTERN_WIDTH  = 16;
@@ -21,12 +23,10 @@ export function buildPlaylistTracks(rows, prev = []) {
 }
 
 export function makeInitialChannels(width) {
-    return [
-        { id: 0, name: 'Kick',  grid: createGrid(width), sampleUrl: DRUM_SAMPLES.kick,  pianoData: [], duration: "4n", muted: false },
-        { id: 1, name: 'Snare', grid: createGrid(width), sampleUrl: DRUM_SAMPLES.snare, pianoData: [], duration: "4n", muted: false },
-        { id: 2, name: 'Hihat', grid: createGrid(width), sampleUrl: DRUM_SAMPLES.hihat, pianoData: [], duration: "4n", muted: false },
-        { id: 3, name: 'Clap',  grid: createGrid(width), sampleUrl: DRUM_SAMPLES.clap,  pianoData: [], duration: "4n", muted: false },
-    ];
+    return DEFAULT_CHANNELS.map(({ id, name, sampleMap }) => ({
+        id, name, sampleUrl: sampleMap.C5,
+        grid: createGrid(width), pianoData: [], duration: "4n", muted: false,
+    }));
 }
 
 export function buildInitialState() {
@@ -35,6 +35,7 @@ export function buildInitialState() {
     return {
         // ── Patterns ──────────────────────────────────────────────────────
         width,
+        fxTracks: {},
         currentPatternID:  1,
         currentChannelID:  0,
         patterns: [
@@ -43,9 +44,7 @@ export function buildInitialState() {
         ],
 
         // ── Playlist — source de vérité unique ────────────────────────────
-        clips: [
-            { id: 1, patternId: 1, start: 0, track: 1, length: 1 },
-        ],
+        clips: [],
 
         // ── Playlist UI (métadonnées uniquement, pas de grid) ─────────────
         pCols:          PLAYLIST_COLS,
@@ -68,11 +67,18 @@ export function buildInitialState() {
 
 export const useChannelStore = create((set, get) => ({
     ...buildInitialState(),
+    projectRevision: 0,
 
     // ── Undo/redo bridge ──────────────────────────────────────────────────
     _commit: null,
     _setCommit: (fn) => set({ _commit: fn }),
-    _applySnapshot: (snapshot) => set(snapshot),
+    _applySnapshot: (snapshot) => {
+        if (snapshot && Object.hasOwn(snapshot, 'fxTracks')) {
+            set({ ...snapshot, fxTracks: readFXTracks(snapshot.fxTracks) });
+        } else {
+            set(snapshot);
+        }
+    },
     _mutate: (next) => {
         const { _commit } = get();
         _commit ? _commit('channel', next) : set(s => ({ ...s, ...next }));
@@ -102,6 +108,31 @@ export const useChannelStore = create((set, get) => ({
     setCurrentPatternID:  (id) => set({ currentPatternID: id }),
     setCurrentChannelID:  (id) => set({ currentChannelID: id }),
     setSelectedPatternId: (id) => set({ selectedPatternId: id }),
+
+    // ── FX Chain ──────────────────────────────────────────────────────────
+    updateFXSlot: (channelId, slot) => {
+        if (!isInsertSlot(slot)) return false;
+        const { patterns } = get();
+        if (!patterns.some(p => p.ch.some(ch => ch.id === channelId))) return false;
+        const slots = getFXSlots(patterns);
+        if (slots.get(channelId) === slot) return true;
+        if ([...slots.values()].includes(slot)) return false;
+        slots.set(channelId, slot);
+        get()._mutate({
+            patterns: patterns.map(pattern => ({
+                ...pattern,
+                ch: pattern.ch.map(channel => ({ ...channel, fxSlot: slots.get(channel.id) })),
+            })),
+        });
+        return true;
+    },
+
+    updateFXTrack: (key, changes) => {
+        const { fxTracks, patterns } = get();
+        if (key !== MASTER && !patterns.some(p => p.ch.some(ch => channelKey(ch.id) === key))) return;
+        const next = updateFXSettings(fxTracks, key, changes);
+        if (next !== fxTracks) get()._mutate({ fxTracks: next });
+    },
 
     // ── Séquenceur ────────────────────────────────────────────────────────
     toggleCell: (patternId, channelId, cellIndex) => {
@@ -289,7 +320,7 @@ export const useChannelStore = create((set, get) => ({
     // ── Channels ──────────────────────────────────────────────────────────
     handleAddChannel: () => {
         const { patterns, width } = get();
-        const newId = patterns[0].ch.length;
+        const newId = Math.max(-1, ...patterns.flatMap(p => p.ch.map(ch => ch.id))) + 1;
         get()._mutate({
             patterns: patterns.map(p => ({
                 ...p,
@@ -299,8 +330,12 @@ export const useChannelStore = create((set, get) => ({
     },
 
     deleteChannel: (channelId) => {
+        const { patterns, fxTracks } = get();
+        const nextTracks = { ...fxTracks };
+        delete nextTracks[channelKey(channelId)];
         get()._mutate({
-            patterns: get().patterns.map(p => ({ ...p, ch: p.ch.filter(ch => ch.id !== channelId) })),
+            patterns: patterns.map(p => ({ ...p, ch: p.ch.filter(ch => ch.id !== channelId) })),
+            fxTracks: nextTracks,
         });
     },
 
@@ -346,7 +381,7 @@ export const useChannelStore = create((set, get) => ({
                 ...p,
                 ch: p.ch.map(ch => {
                     const def = DEFAULT_CHANNELS.find(d => d.id === ch.id);
-                    return { ...ch, sampleUrl: def?.sampleUrl ?? null, pianoData: [] };
+                    return { ...ch, sampleUrl: def?.sampleMap?.C5 ?? null, pianoData: [] };
                 }),
             })),
         });
@@ -383,14 +418,15 @@ export const useChannelStore = create((set, get) => ({
 
     // ── Import / Export ────────────────────────────────────────────────────
     getState: () => {
-        const { width, currentPatternID, patterns, clips, pCols, pRows, playlistTracks, selectedPatternId } = get();
+        const { width, currentPatternID, patterns, clips, pCols, pRows, playlistTracks, selectedPatternId, fxTracks } = get();
         return {
             width, currentPatternID, selectedPatternId,
+            fxTracks: Object.fromEntries(Object.entries(fxTracks).map(([key, track]) => [key, readTrackSettings(track)])),
             pCols, pRows,
             patterns: patterns.map(p => ({
                 id: p.id, name: p.name,
                 channels: p.ch.map(ch => ({
-                    id: ch.id, name: ch.name, grid: [...ch.grid],
+                    id: ch.id, name: ch.name, fxSlot: ch.fxSlot, grid: [...ch.grid],
                     sampleUrl: ch.sampleUrl, pianoData: ch.pianoData,
                     duration: ch.duration, muted: ch.muted,
                 })),
@@ -405,7 +441,17 @@ export const useChannelStore = create((set, get) => ({
         if (!data) return;
         const pCols = data.pCols ?? PLAYLIST_COLS;
         const pRows = data.pRows ?? PLAYLIST_ROWS;
+        const importedTracks = data.fxTracks ?? {};
+        const keys = new Set([MASTER]);
+        for (const pattern of data.patterns ?? []) {
+            for (const channel of pattern.channels ?? []) keys.add(channelKey(channel.id));
+        }
+        const fxTracks = Object.fromEntries(
+            [...keys].filter(key => Object.hasOwn(importedTracks, key))
+                .map(key => [key, readTrackSettings(importedTracks[key])]),
+        );
         set({
+            fxTracks,
             width:             data.width ?? PATTERN_WIDTH,
             currentPatternID:  data.currentPatternID ?? 1,
             selectedPatternId: data.selectedPatternId ?? null,
@@ -413,7 +459,7 @@ export const useChannelStore = create((set, get) => ({
                 id: p.id, name: p.name,
                 steps: p.channels?.[0]?.grid?.length ?? PATTERN_WIDTH,
                 ch: p.channels.map(ch => ({
-                    id: ch.id, name: ch.name,
+                    id: ch.id, name: ch.name, fxSlot: ch.fxSlot,
                     grid: [...ch.grid],
                     sampleUrl: ch.sampleUrl ?? null,
                     pianoData: ch.pianoData ?? [],
@@ -428,6 +474,13 @@ export const useChannelStore = create((set, get) => ({
         });
     },
 
-    reset: () => set(buildInitialState()),
+    reset: () => set(state => ({
+        ...buildInitialState(),
+        projectRevision: state.projectRevision + 1,
+    })),
 
 }));
+
+useChannelStore.subscribe((state, previous) => {
+    if (state.fxTracks !== previous.fxTracks) syncFXSettings(state.fxTracks);
+});

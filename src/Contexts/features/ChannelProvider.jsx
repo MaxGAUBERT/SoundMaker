@@ -1,7 +1,7 @@
 // Contexts/features/ChannelProvider.jsx
 import { createContext, useContext } from 'react';
 import { buildInitialState, useChannelStore } from '../../stores/useChannelStore';
-import { duration } from '@mui/material';
+
 
 const ChannelContext = createContext();
 
@@ -37,6 +37,7 @@ export function ChannelProvider({ children }) {
         reset:              store.reset,
         buildInitialState: store.buildInitialState,
         createGrid:         (w = store.width) => Array(w).fill(false),
+        updateFXTrack:            store.updateFXTrack,
     };
 
     return <ChannelContext.Provider value={value}>{children}</ChannelContext.Provider>;

@@ -4,11 +4,21 @@ import { useChannels } from "./ChannelProvider";
 import { TRANSPORT_ACTIONS, initialState, transportReducer } from "../../reducers/transportReducer";
 import { rowToNoteName } from "../../features/PianoRoll/utils/noteUtils";
 import { useChannelStore } from "../../stores/useChannelStore";
+import { connectFXSource } from "../../features/FXChain/fxAudio";
 
 const TransportContext = createContext();
+const RESET_TRANSPORT = Symbol("reset transport");
+
+function disposeSampler({ sampler, disconnectFX }) {
+  disconnectFX();
+  sampler.dispose();
+}
 
 export function TransportProvider({ children }) {
-  const [state, dispatch] = useReducer(transportReducer, initialState);
+  const [state, dispatch] = useReducer(
+    (current, action) => action.type === RESET_TRANSPORT ? { ...initialState } : transportReducer(current, action),
+    initialState,
+  );
 
   // ── Store unifié ──────────────────────────────────────────────────────────
   const { patterns, currentPatternID, width } = useChannels();
@@ -51,36 +61,45 @@ export function TransportProvider({ children }) {
   useEffect(() => { startSelRef.current         = startSelection;         }, [startSelection]);
   useEffect(() => { endSelRef.current           = selectionEnd;           }, [selectionEnd]);
 
-  // ── Chargement des samplers (pattern courant) ─────────────────────────────
+  // ── Samplers par canal et URL, partagés entre les patterns ─────────────────
   useEffect(() => {
-    let cancelled = false;
+    const previous = samplersRef.current;
+    const next = new Map();
 
-    const loadSamples = async () => {
-      samplersRef.current.forEach(s => s.dispose());
-      samplersRef.current.clear();
+    for (const { ch } of patterns) {
+      for (const { id, sampleUrl } of ch) {
+        if (!sampleUrl) continue;
 
-      const pat = patterns.find(p => p.id === currentPatternID);
-      if (!pat) return;
+        let byUrl = next.get(id);
+        if (!byUrl) {
+          byUrl = new Map();
+          next.set(id, byUrl);
+        }
+        if (byUrl.has(sampleUrl)) continue;
 
-      await Promise.all(
-        pat.ch
-          .filter(ch => ch.sampleUrl)
-          .map(async ch => {
-            const sampler = new Tone.Sampler({ urls: { C5: ch.sampleUrl } }).toDestination();
-            samplersRef.current.set(ch.id, sampler);
-            await sampler.loaded;
-          })
-      );
-    };
+        let entry = previous.get(id)?.get(sampleUrl);
+        if (!entry) {
+          const sampler = new Tone.Sampler({ urls: { C5: sampleUrl } });
+          entry = { sampler, disconnectFX: connectFXSource(sampler, id) };
+        }
+        byUrl.set(sampleUrl, entry);
+      }
+    }
 
-    if (!cancelled) loadSamples();
+    samplersRef.current = next;
+    for (const [id, byUrl] of previous) {
+      for (const [url, entry] of byUrl) {
+        if (!next.get(id)?.has(url)) disposeSampler(entry);
+      }
+    }
+  }, [patterns]);
 
-    return () => {
-      cancelled = true;
-      samplersRef.current.forEach(s => s.dispose());
-      samplersRef.current.clear();
-    };
-  }, [currentPatternID, patterns]);
+  useEffect(() => () => {
+    for (const byUrl of samplersRef.current.values()) {
+      for (const entry of byUrl.values()) disposeSampler(entry);
+    }
+    samplersRef.current.clear();
+  }, []);
 
   // ── Métronome ─────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -99,7 +118,7 @@ export function TransportProvider({ children }) {
   // ── Helpers lecture ───────────────────────────────────────────────────────
   function playChannels(ch_list, localStep, time) {
     ch_list.forEach(ch => {
-      const sampler = samplersRef.current.get(ch.id);
+      const sampler = samplersRef.current.get(ch.id)?.get(ch.sampleUrl)?.sampler;
       if (!sampler?.loaded) return;
 
       if (ch.pianoData?.length) {
@@ -133,8 +152,10 @@ export function TransportProvider({ children }) {
 
     if (!state.isPlaying) { cleanup(); return; }
 
+    let cancelled = false;
     const start = async () => {
       await Tone.start();
+      if (cancelled) return;
 
       loopRef.current = new Tone.Loop((time) => {
         const mode      = modeRef.current;
@@ -208,7 +229,10 @@ export function TransportProvider({ children }) {
     };
 
     start();
-    return cleanup;
+    return () => {
+      cancelled = true;
+      cleanup();
+    };
   }, [state.isPlaying]);
 
   // ── BPM ───────────────────────────────────────────────────────────────────
@@ -263,10 +287,13 @@ export function TransportProvider({ children }) {
   }, [stop, state.loopEnabled, state.metronomeEnabled]);
 
   const reset = useCallback(() => {
-    stop();
-    dispatch({ type: TRANSPORT_ACTIONS.SET_BPM,            payload: 120 });
-    dispatch({ type: TRANSPORT_ACTIONS.SET_TIME_SIGNATURE, payload: { numerator: 4, denominator: 4 } });
-  }, [stop]);
+    stepIndexRef.current = 0;
+    for (const byUrl of samplersRef.current.values()) {
+      for (const { sampler } of byUrl.values()) sampler.releaseAll();
+    }
+    metronomeSynthRef.current?.triggerRelease();
+    dispatch({ type: RESET_TRANSPORT });
+  }, []);
 
   // ── Context value ─────────────────────────────────────────────────────────
   const value = {

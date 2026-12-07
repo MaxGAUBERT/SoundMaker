@@ -1,20 +1,19 @@
 import { createContext, useContext, useState } from "react";
 
-import { useChannels } from "../../Contexts/features/ChannelProvider";
+import { useChannels } from "../features/ChannelProvider";
 import useProjectManager from "../../hooks/system/useProjectManager";
 
 import NewProjectModal from "../../UI/Modals/NewProjectModal";
 import LoadProjectModal from "../../UI/Modals/LoadProjectModal";
 import SaveAsProjectModal from "../../UI/Modals/SaveAsProjectModal";
 import Settings from "../../UI/Modals/Settings";
-import { useSettings } from "./SettingsContexts";
 
 const MenuActionsContext = createContext(null);
 
 export function MenuActionsProvider({ children }) {
 
   const { undo, redo, canUndo, canRedo } = useChannels();
-  const {settings} = useSettings();
+  //const {settings} = useSettings();
 
   const { save, saveAs, load, newProject } = useProjectManager(); 
 
@@ -23,11 +22,17 @@ export function MenuActionsProvider({ children }) {
     Load: false,
     SaveAs: false,
     Settings: false,
-    Exit: false
+    Exit: false,
+    FXChain: false,
   });
 
   const open  = (key) => setShowModal(prev => ({ ...prev, [key]: true }));
   const close = (key) => setShowModal(prev => ({ ...prev, [key]: false }));
+  const toggleFXChain = () => setShowModal(prev => ({ ...prev, FXChain: !prev.FXChain }));
+  const closeFXChain = () => close("FXChain");
+
+
+
 
   const actions = {
     "New Project": () => open("New"),
@@ -37,7 +42,8 @@ export function MenuActionsProvider({ children }) {
     "Settings":    () => open("Settings"),
     "Exit":        () => { if (confirm("Exit without saving?")) window.close(); },
     "Undo":        undo,
-    "Redo":        redo
+    "Redo":        redo,
+    "FXChain":     toggleFXChain,
   };
 
   const executeAction = (key) => {
@@ -48,7 +54,10 @@ export function MenuActionsProvider({ children }) {
 
   return (
     <MenuActionsContext.Provider
-      value={{ executeAction, actions, canUndo, canRedo }}
+      value={{
+        executeAction, actions, canUndo, canRedo,
+        showFXChain: showModal.FXChain, closeFXChain,
+      }}
     >
       {children}
 
@@ -60,6 +69,7 @@ export function MenuActionsProvider({ children }) {
             newProject();   
             saveAs(name);   
             close("New");
+            closeFXChain();
           }}
         />
       )}

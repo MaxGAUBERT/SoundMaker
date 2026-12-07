@@ -1,10 +1,9 @@
-import { useChannels } from "../../Contexts/features/ChannelProvider";
 import { useTransport } from "../../Contexts/features/TransportContext";
 import { useStorage } from "../../Contexts/system/StorageContext";
+import { useChannelStore } from "../../stores/useChannelStore";
 
 export default function useProjectManager() {
 
-  const channels  = useChannels();
   const transport = useTransport();
   const storage   = useStorage();
 
@@ -12,8 +11,8 @@ export default function useProjectManager() {
   const collect = () => ({
     meta: { version: 1 },
 
-    channels:  channels.getState(),
-    transport: transport.getState()
+    channels: useChannelStore.getState().getState(),
+    transport: transport.getState(),
   });
 
 
@@ -46,15 +45,15 @@ export default function useProjectManager() {
 
     if (!data) return;
 
-    channels.setState(data.channels);
+    useChannelStore.getState().setState(data.channels);
     transport.setState(data.transport);
 
     storage.setCurrentProjectId(id);
   };
 
   const newProject = () => {
-    channels.reset();
     transport.reset();
+    useChannelStore.getState().reset();
 
     storage.setCurrentProjectId(null);
   };
