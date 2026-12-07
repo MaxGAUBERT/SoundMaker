@@ -68,19 +68,6 @@ This allows precise control of the overall mix directly from the interface.
 
 ---
 
-### 🗂 PatternSelector
-
-A pattern management system for fast musical navigation.
-
-* Create and organize multiple patterns
-* Switch patterns dynamically
-* Visual pattern overview
-* Pattern switching during playback
-
-PatternSelector is the core tool for structuring musical ideas and transitioning between variations.
-
----
-
 ### 📜 Playlist (Song Mode)
 
 The Playlist is used for arranging patterns into a complete song structure.
