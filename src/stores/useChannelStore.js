@@ -216,12 +216,31 @@ export const useChannelStore = create((set, get) => ({
         });
     },
 
-    // ── Patterns ──────────────────────────────────────────────────────────
     handleAddPattern: () => {
-        const { patterns, width } = get();
-        const newId = patterns.length + 1;
-        const ch = makeInitialChannels(width).map(c => ({ ...c, grid: createGrid(width), pianoData: [] }));
-        get()._mutate({ patterns: [...patterns, { id: newId, name: `P${newId}`, steps: width, ch }] });
+    const { patterns, width, getCurrentPattern } = get();
+    const newId = Math.max(0, ...patterns.map(pattern => pattern.id)) + 1;
+    const source = getCurrentPattern()?.ch
+        ?? patterns[0]?.ch
+        ?? makeInitialChannels(width);
+
+    const channels = new Map(source.map(channel => [channel.id, channel]));
+
+    // Récupère aussi les canaux qui manquent dans certains anciens patterns.
+    for (const pattern of patterns) {
+        for (const channel of pattern.ch) {
+            if (!channels.has(channel.id)) channels.set(channel.id, channel);
+        }
+    }
+
+    const ch = [...channels.values()].map(channel => ({
+        ...channel,
+        grid: createGrid(width),
+        pianoData: [],
+    }));
+
+    get()._mutate({
+        patterns: [...patterns, { id: newId, name: `P${newId}`, steps: width, ch }],
+    });
     },
 
     handleClonePattern: () => {

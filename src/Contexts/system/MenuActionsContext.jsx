@@ -7,6 +7,7 @@ import NewProjectModal from "../../UI/Modals/NewProjectModal";
 import LoadProjectModal from "../../UI/Modals/LoadProjectModal";
 import SaveAsProjectModal from "../../UI/Modals/SaveAsProjectModal";
 import Settings from "../../UI/Modals/Settings";
+import PianoRoll from "../../features/PianoRoll/PianoRoll";
 
 const MenuActionsContext = createContext(null);
 
@@ -24,12 +25,16 @@ export function MenuActionsProvider({ children }) {
     Settings: false,
     Exit: false,
     FXChain: false,
+    PianoRoll: false
   });
 
   const open  = (key) => setShowModal(prev => ({ ...prev, [key]: true }));
   const close = (key) => setShowModal(prev => ({ ...prev, [key]: false }));
   const toggleFXChain = () => setShowModal(prev => ({ ...prev, FXChain: !prev.FXChain }));
   const closeFXChain = () => close("FXChain");
+  const togglePianoRoll = () =>
+  setShowModal(prev => ({ ...prev, PianoRoll: !prev.PianoRoll }));
+  const closePianoRoll = () => close("PianoRoll");
 
 
 
@@ -44,6 +49,7 @@ export function MenuActionsProvider({ children }) {
     "Undo":        undo,
     "Redo":        redo,
     "FXChain":     toggleFXChain,
+    "PianoRoll":  togglePianoRoll,
   };
 
   const executeAction = (key) => {
@@ -57,6 +63,7 @@ export function MenuActionsProvider({ children }) {
       value={{
         executeAction, actions, canUndo, canRedo,
         showFXChain: showModal.FXChain, closeFXChain,
+        showPianoRoll: showModal.PianoRoll, closePianoRoll
       }}
     >
       {children}
@@ -105,6 +112,7 @@ export function MenuActionsProvider({ children }) {
           title="Settings"
         />
       )}
+    
 
     </MenuActionsContext.Provider>
   );

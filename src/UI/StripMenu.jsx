@@ -15,14 +15,18 @@ const MENU = [
   {
     id: "view",
     label: "View",
-    items: ["FXChain"],
+    items: ["FXChain", "PianoRoll"],
   }
 ];
 
 const StripMenu = React.memo(() =>{
   const [openDropdown, setOpenDropdown] = useState(null);
   const menuRef = useRef(null);
-  const { executeAction, showFXChain } = useMenuActions();
+  const { executeAction, showFXChain, showPianoRoll } = useMenuActions();
+
+  const panelVisibility = { FXChain: showFXChain, PianoRoll: showPianoRoll };
+  const panelLabels = { FXChain: "FX Chain", PianoRoll: "Piano Roll" };
+
   // 🔒 Fermer si clic à l'extérieur
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -69,12 +73,14 @@ const StripMenu = React.memo(() =>{
                 <button
                   key={item}
                   type="button"
-                  aria-pressed={item === "FXChain" ? showFXChain : undefined}
+                  aria-pressed={panelVisibility[item]}
                   onClick={() => handleItemClick(item)}
                   className="w-full text-left px-4 py-2 text-sm hover:bg-gray-700 first:rounded-t-md last:rounded-b-md transition-colors"
                 >
-                  {item === "FXChain" ? "FX Chain" : item}
-                  {item === "FXChain" && showFXChain && <span aria-hidden="true" className="float-right">✓</span>}
+                  {panelLabels[item] ?? item}
+                  {panelVisibility[item] && (
+                    <span aria-hidden="true" className="float-right">✓</span>
+                  )}
                 </button>
               ))}
             </div>
