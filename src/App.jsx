@@ -8,6 +8,7 @@ import TransportBar   from './UI/TransportBar';
 import AppProviders   from './Contexts/features/AppProviders';
 import PianoRoll      from './features/PianoRoll/PianoRoll';
 import SoundMakerLogo from './UI/Animation';
+import FXPanel        from './features/FXChain/FXPanel';
 
 // Scanlines 
 function ScanLines() {
@@ -296,7 +297,6 @@ export default function App() {
                       style={{ height: `${topHeight}%` }}
                     >
                       <ChannelRack />
-                    </div>
 
                     {/* Diviseur vertical */}
                     <div
@@ -312,9 +312,10 @@ export default function App() {
                         }`} />
                       </div>
                     </div>
+                    </div>
 
                     {/* Piano Roll */}
-                    <div className="flex-1">
+                    <div className="flex-1 min-h-0 overflow-hidden">
                       <PianoRoll />
                     </div>
                   </div>
@@ -340,6 +341,14 @@ export default function App() {
                     style={{ width: `${100 - leftWidth}%` }}
                   >
                     <Playlist />
+                  </div>
+
+                  {/* FX Panel */}
+                  <div
+                    className="h-full flex flex-col bg-gray-900 border-l border-gray-700"
+                    style={{ width: '300px' }}
+                  >
+                    <FXPanel />
                   </div>
 
                 </div>
