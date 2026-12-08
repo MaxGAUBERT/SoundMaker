@@ -4,6 +4,7 @@ import { useChannelStore } from "../../stores/useChannelStore";
 import { useGlobalColorContext } from "../../Contexts/UI/GlobalColorContext";
 import { RxWidth, RxHeight } from "react-icons/rx";
 import { useTransport } from "../../Contexts/features/TransportContext";
+import PatternPicker from "./PatternPicker";
 
 const CELL_W   = 128;
 const LABEL_W  = 80;  
@@ -80,7 +81,9 @@ const PlaylistCell = memo(({
   cellPatternId, cIdx, rIdx, patternName,
   isSelected, placePattern, clearCell, openPatternInEditor,
 }) => {
-  const onClick       = useCallback(() => placePattern(rIdx, cIdx), [placePattern, rIdx, cIdx]);
+  const onClick = useCallback(event => {
+  if (event.detail <= 1) placePattern(rIdx, cIdx);
+  }, [placePattern, rIdx, cIdx]);
   const onContextMenu = useCallback((e) => { e.preventDefault(); clearCell(rIdx, cIdx); }, [clearCell, rIdx, cIdx]);
   const onDoubleClick = useCallback((e) => {
     if (cellPatternId) { e.stopPropagation(); openPatternInEditor(cellPatternId); }
@@ -164,6 +167,12 @@ const Playlist = memo(() => {
   const stopSelection   = useChannelStore(s => s.stopSelection);
   const holdTimer       = useRef(null);
 
+  const placeCapturedClips = useChannelStore(s => s.placeCapturedClips);
+  const hasCapture = useChannelStore(s => (s.capturedClips?.length ?? 0) > 0);
+  const [isPlacingCapture, setIsPlacingCapture] = useState(false);
+  const [placementError, setPlacementError] = useState("");
+  const isPlacing = isPlacingCapture && hasCapture;
+
   useEffect(() => { isDraggingRef.current = isDragging; }, [isDragging]);
 
   const { colorsComponent } = useGlobalColorContext();
@@ -179,10 +188,36 @@ const Playlist = memo(() => {
     [playlistTracks, getTrackGrid, clips, pCols] 
   );
 
+  /*
   const placePattern = useCallback(
     (r, c) => placePatternRaw(r, c, selectedPatternId),
     [placePatternRaw, selectedPatternId]
   );
+
+  */
+
+  const changeCapturePlacement = useCallback(active => {
+    setIsPlacingCapture(active);
+    setPlacementError("");
+  }, []);
+
+
+
+  const placePattern = useCallback((rIdx, cIdx) => {
+    if (!isPlacing) {
+      placePatternRaw(rIdx, cIdx, selectedPatternId);
+      return;
+    }
+
+    if (placeCapturedClips(rIdx, cIdx)) {
+      changeCapturePlacement(false);
+    } else {
+      setPlacementError("Placement impossible ici. Essaie une autre cellule.");
+    }
+  }, [
+    isPlacing, placeCapturedClips, placePatternRaw,
+    selectedPatternId, changeCapturePlacement,
+  ]);
 
 
   const clearCell = useCallback(
@@ -304,6 +339,14 @@ const Playlist = memo(() => {
               {"Pattern " + p.id}
             </button>
           ))}
+        </div>
+
+          <div className="mt-2">
+          <PatternPicker
+            isPlacing={isPlacing}
+            onPlacingChange={changeCapturePlacement}
+            placementError={isPlacing ? placementError : ""}
+          />
         </div>
 
         <div style={{ color: colorsComponent.Text }} className="text-[10px] mt-2">
