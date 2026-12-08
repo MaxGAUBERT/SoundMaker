@@ -68,7 +68,7 @@ const ColsSlider = React.memo(({ cols, onColsChange }) => {
   return (
     <div className="flex items-center gap-2 ml-4">
       <label htmlFor="cols-slider" className="text-sm text-gray-300">
-        Cols: {cols}
+        Size: {cols}
       </label>
       <input
         id="cols-slider"

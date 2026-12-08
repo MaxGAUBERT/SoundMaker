@@ -1,47 +1,62 @@
-// hooks/useKeyboardShortcuts.js
-import { useEffect } from 'react';
-import { useUndoManagerContext } from '../../Contexts/system/UndoManagerContext';
-import { useTransport } from '../../Contexts/features/TransportContext';
-import { useMenuActions } from '../../Contexts/system/MenuActionsContext';
+import { useEffect } from "react";
+import { useUndoManagerContext } from "../../Contexts/system/UndoManagerContext";
+import { useTransport } from "../../Contexts/features/TransportContext";
+import { useMenuActions } from "../../Contexts/system/MenuActionsContext";
 
 export function useKeyboardShortcuts() {
   const { undo, redo } = useUndoManagerContext();
-  const { play, pause, stop, toggleLoop, toggleMetronome, mode, setMode} = useTransport();
-  const { actions } = useMenuActions();
+  const { play, pause, stop, toggleLoop, toggleMetronome, mode, setMode } = useTransport();
+  const { executeAction } = useMenuActions();
 
   useEffect(() => {
-    const handleKeyDown = (e) => {
+    const handleKeyDown = event => {
+      const { target, altKey, ctrlKey, metaKey, shiftKey } = event;
+      if (event.defaultPrevented || event.isComposing) return;
 
-      if (e.ctrlKey && e.key === 'z' && !e.shiftKey) {
-        e.preventDefault();
-        undo();
+      if (
+        target instanceof Element &&
+        (target.isContentEditable || target.closest("input, textarea, select, [role='textbox']"))
+      ) return;
+
+      const key = event.key.toLowerCase();
+
+      if (shiftKey && !altKey && !ctrlKey && !metaKey && (key === "p" || key === "f")) {
+        event.preventDefault();
+        if (!event.repeat) executeAction(key === "p" ? "PianoRoll" : "FXChain");
+        return;
       }
 
-      if ((e.ctrlKey && e.key === 'y') || (e.ctrlKey && e.shiftKey && e.key === 'z')) {
-        e.preventDefault();
+      if (ctrlKey && key === "z" && !shiftKey) {
+        event.preventDefault();
+        undo();
+      } else if (ctrlKey && (key === "y" || (shiftKey && key === "z"))) {
+        event.preventDefault();
         redo();
       }
 
-      if (e.code === 'Space') { e.preventDefault(); play(); }
-      if (e.code === 'KeyP')  { e.preventDefault(); pause(); }
-      if (e.code === 'KeyS')  { e.preventDefault(); stop(); }
-      if (e.code === 'KeyM')  { e.preventDefault(); toggleMetronome(); }
-      if (e.code === 'KeyL')  { e.preventDefault(); toggleLoop(); }
-      // toggle mode
-      if (e.key === 't') {
-        e.preventDefault();
-        setMode(mode === "pattern" ? "song" : "pattern");
+      if (altKey && !ctrlKey && !metaKey) {
+        if (key === "n") { event.preventDefault(); executeAction("New Project"); }
+        if (key === "l") { event.preventDefault(); executeAction("Load Project"); }
+        if (key === "s") { event.preventDefault(); executeAction(shiftKey ? "Save" : "Save As"); }
+        if (key === ":") { event.preventDefault(); executeAction("Settings"); }
+        if (key === "f4") { event.preventDefault(); executeAction("Exit"); }
+        return;
       }
 
-      if (e.altKey && e.key === 'n')                 { e.preventDefault(); actions["New Project"](); }
-      if (e.altKey && e.key === 'l')                 { e.preventDefault(); actions["Load Project"](); }
-      if (e.altKey && e.key === 's' && !e.shiftKey)  { e.preventDefault(); actions["Save As"](); }
-      if (e.altKey && e.key === 's' && e.shiftKey)   { e.preventDefault(); actions["Save"](); }
-      if (e.altKey && e.key === ":")   { e.preventDefault(); actions["Settings"](); }
-      if (e.altKey && e.key === 'F4')                { e.preventDefault(); actions["Exit"](); }
+      if (altKey || ctrlKey || metaKey || shiftKey) return;
+
+      if (event.code === "Space") { event.preventDefault(); play(); }
+      if (event.code === "KeyP") { event.preventDefault(); pause(); }
+      if (event.code === "KeyS") { event.preventDefault(); stop(); }
+      if (event.code === "KeyM") { event.preventDefault(); toggleMetronome(); }
+      if (event.code === "KeyL") { event.preventDefault(); toggleLoop(); }
+      if (key === "t") {
+        event.preventDefault();
+        setMode(mode === "pattern" ? "song" : "pattern");
+      }
     };
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [undo, redo, play, pause, stop, toggleLoop, toggleMetronome, actions, setMode]);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [undo, redo, play, pause, stop, toggleLoop, toggleMetronome, executeAction, mode, setMode]);
 }

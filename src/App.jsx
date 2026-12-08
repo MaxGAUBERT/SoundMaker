@@ -4,7 +4,7 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import { motion, AnimatePresence, useAnimate, stagger } from 'motion/react';
 
 import ChannelRack    from './features/ChannelRack';
-import Playlist       from './features/Playlist';
+import Playlist       from './features/Playlist/Playlist';
 import StripMenu      from './UI/StripMenu';
 import TransportBar   from './UI/TransportBar';
 import AppProviders   from './Contexts/features/AppProviders';

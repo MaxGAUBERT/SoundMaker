@@ -1,9 +1,9 @@
 // components/Playlist.jsx
 import React, { useMemo, useCallback, useState, useEffect, memo, useRef } from "react";
-import { useChannelStore } from "../stores/useChannelStore";
-import { useGlobalColorContext } from "../Contexts/UI/GlobalColorContext";
+import { useChannelStore } from "../../stores/useChannelStore";
+import { useGlobalColorContext } from "../../Contexts/UI/GlobalColorContext";
 import { RxWidth, RxHeight } from "react-icons/rx";
-import { useTransport } from "../Contexts/features/TransportContext";
+import { useTransport } from "../../Contexts/features/TransportContext";
 
 const CELL_W   = 128;
 const LABEL_W  = 80;  

@@ -32,8 +32,7 @@ export function MenuActionsProvider({ children }) {
   const close = (key) => setShowModal(prev => ({ ...prev, [key]: false }));
   const toggleFXChain = () => setShowModal(prev => ({ ...prev, FXChain: !prev.FXChain }));
   const closeFXChain = () => close("FXChain");
-  const togglePianoRoll = () =>
-  setShowModal(prev => ({ ...prev, PianoRoll: !prev.PianoRoll }));
+  const togglePianoRoll = () => setShowModal(prev => ({ ...prev, PianoRoll: !prev.PianoRoll }));
   const closePianoRoll = () => close("PianoRoll");
 
 
