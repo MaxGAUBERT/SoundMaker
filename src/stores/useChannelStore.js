@@ -294,6 +294,74 @@ export const useChannelStore = create((set, get) => ({
         get()._mutate({ clips: [] });
     },
 
+    handleCaptureClips: () => {
+    const { clips, isSelecting, startSelection, selectionEnd } = get();
+    const hasSelection = isSelecting && startSelection !== null && selectionEnd !== null;
+
+    const selection = hasSelection
+        ? clips.filter(clip =>
+            clip.start <= selectionEnd &&
+            clip.start + clip.length > startSelection
+        )
+        : clips;
+
+    if (selection.length === 0) return false;
+
+    const originTrack = Math.min(...selection.map(clip => clip.track));
+    const originColumn = Math.min(...selection.map(clip => clip.start));
+
+    set({
+        capturedClips: selection.map(({ patternId, track, start, length }) => ({
+            patternId,
+            trackOffset: track - originTrack,
+            columnOffset: start - originColumn,
+            length,
+        })),
+    });
+
+    return true;
+    },
+
+    placeCapturedClips: (track, colIdx) => {
+    const { capturedClips, clips, patterns, pRows, pCols } = get();
+    if (!capturedClips.length || !Number.isInteger(track) || !Number.isInteger(colIdx)) {
+        return false;
+    }
+
+    const placement = capturedClips.map(({ patternId, trackOffset, columnOffset, length }) => ({
+        patternId,
+        track: track + trackOffset,
+        start: colIdx + columnOffset,
+        length,
+    }));
+
+    const patternIds = new Set(patterns.map(pattern => pattern.id));
+    const blocked = placement.some(clip =>
+        clip.track < 0 ||
+        clip.track >= pRows ||
+        clip.start < 0 ||
+        clip.start + clip.length > pCols ||
+        !patternIds.has(clip.patternId) ||
+        clips.some(existing =>
+            existing.track === clip.track &&
+            existing.start < clip.start + clip.length &&
+            clip.start < existing.start + existing.length
+        )
+    );
+    if (blocked) return false;
+
+    let nextId = Date.now();
+    for (const clip of clips) {
+        if (Number.isSafeInteger(clip.id)) nextId = Math.max(nextId, clip.id + 1);
+    }
+
+    get()._mutate({
+        clips: [...clips, ...placement.map(clip => ({ ...clip, id: nextId++ }))],
+    });
+
+    return true;
+},
+
     // ── Dimensions ────────────────────────────────────────────────────────
     setPWidth: (newPWidth) => {
         const { pRows, playlistTracks } = get();
