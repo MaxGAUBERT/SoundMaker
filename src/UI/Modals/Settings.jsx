@@ -106,50 +106,79 @@ function Settings({
     ),
   },
   {
-    id: "shortcuts",
-    label: "Shortcuts",
-    content: (
-      <div className="flex flex-col gap-4">
-        <div className="flex justify-between">
-          <span>Play / Pause</span>
-          <kbd className="px-2 py-1 bg-gray-100 rounded">Space / P</kbd>
-        </div>
+  id: "shortcuts",
+  label: "Shortcuts",
+  content: (
+    <div className="max-h-[min(60vh,26rem)] space-y-3 overflow-y-auto pr-2">
+      {[
+        {
+          title: "Transport",
+          shortcuts: [
+            ["Play", ["Space"]],
+            ["Pause", ["P"]],
+            ["Stop", ["S"]],
+            ["Toggle metronome", ["M"]],
+            ["Toggle loop", ["L"]],
+            ["Switch between Song and Pattern", ["T"]],
+          ],
+        },
+        {
+          title: "Edit",
+          shortcuts: [
+            ["Undo", ["Ctrl + Z"]],
+            ["Redo", ["Ctrl + Y", "Ctrl + Shift + Z"]],
+          ],
+        },
+        {
+          title: "Project",
+          shortcuts: [
+            ["New Project", ["Alt + N"]],
+            ["Load Project", ["Alt + L"]],
+            ["Save As", ["Alt + S"]],
+            ["Save", ["Alt + Shift + S"]],
+          ],
+        },
+        {
+          title: "View",
+          shortcuts: [
+            ["Show / hide Piano Roll", ["Shift + P"]],
+            ["Show / hide FX Chain", ["Shift + F"]],
+          ],
+        },
+      ].map(({ title, shortcuts }) => (
+        <section
+          key={title}
+          className="rounded-lg border border-gray-700 bg-gray-900 text-gray-100"
+        >
+          <h3 className="border-b border-gray-700 px-3 py-2 text-sm font-semibold">
+            {title}
+          </h3>
 
-        <div className="flex justify-between">
-          <span>Stop</span>
-          <kbd className="px-2 py-1 bg-gray-100 rounded">S</kbd>
-        </div>
-
-        <div className="flex justify-between">
-          <span>Undo</span>
-          <kbd className="px-2 py-1 bg-gray-100 rounded">Ctrl + Z</kbd>
-        </div>
-        <div className="flex justify-between">
-          <span>Redo</span>
-          <kbd className="px-2 py-1 bg-gray-100 rounded">Ctrl + Y</kbd>
-        </div>
-        <div className="flex justify-between">
-          <span>New Project</span>
-          <kbd className="px-2 py-1 bg-gray-100 rounded">Alt + N</kbd>
-        </div>
-
-        <div className="flex justify-between">
-          <span>Save As Project</span>
-          <kbd className="px-2 py-1 bg-gray-100 rounded">Alt + S</kbd>
-        </div>
-
-        <div className="flex justify-between">
-          <span>Load Project</span>
-          <kbd className="px-2 py-1 bg-gray-100 rounded">Alt + L</kbd>
-        </div>
-
-        <div className="flex justify-between">
-          <span>Toggle Song/Pattern Mode</span>
-          <kbd className="px-2 py-1 bg-gray-100 rounded">T</kbd>
-        </div>
-      </div>
-    ),
-  },
+          <dl className="divide-y divide-gray-800">
+            {shortcuts.map(([action, combinations]) => (
+              <div
+                key={action}
+                className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3 py-2"
+              >
+                <dt className="text-sm text-gray-200">{action}</dt>
+                <dd className="ml-auto flex flex-wrap items-center justify-end gap-1.5">
+                  {combinations.map((combination, index) => (
+                    <span key={combination} className="inline-flex items-center gap-1.5">
+                      {index > 0 && <span className="text-xs text-gray-400">or</span>}
+                      <kbd className="whitespace-nowrap rounded border border-gray-600 border-b-2 bg-gray-800 px-2 py-0.5 font-mono text-xs text-gray-100">
+                        {combination}
+                      </kbd>
+                    </span>
+                  ))}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ))}
+    </div>
+  ),
+},
   {
     id: "about",
     label: "About",
