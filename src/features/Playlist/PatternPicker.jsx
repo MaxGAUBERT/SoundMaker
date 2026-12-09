@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useChannelStore } from "../../stores/useChannelStore/useChannelStore";
-
+import { TbCapture } from "react-icons/tb";
+import { LuReplace } from "react-icons/lu";
+import { TbCancel } from "react-icons/tb";
 export default function PatternPicker({ isPlacing, onPlacingChange, placementError }) {
   const capture = useChannelStore(state => state.handleCaptureClips);
   const clipCount = useChannelStore(s => s.capturedClips?.length ?? 0);
@@ -29,7 +31,7 @@ export default function PatternPicker({ isPlacing, onPlacingChange, placementErr
         title="Capture clips"
         className="rounded-md bg-gray-700 px-3 py-1.5 hover:bg-gray-600"
       >
-        Capture
+        <TbCapture />
       </button>
 
       <button
@@ -42,13 +44,13 @@ export default function PatternPicker({ isPlacing, onPlacingChange, placementErr
         }}
         className="rounded-md bg-blue-600 px-3 py-1.5 hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-40"
       >
-        {isPlacing ? "Cancel capture" : "Place capture"}
+        {isPlacing ? <TbCancel /> : <LuReplace />}
       </button>
 
       <span role="status" className={placementError ? "text-xs text-red-300" : "text-xs text-gray-300"}>
         {placementError || message || (isPlacing
           ? "Clic on the start cell"
-          : `${clipCount} clip${clipCount > 1 ? "s" : ""} en mémoire`)}
+          : `${clipCount} clip${clipCount > 1 ? "s" : ""} saved !`)}
       </span>
     </section>
   );
