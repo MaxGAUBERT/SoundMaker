@@ -8,7 +8,7 @@ import { NoteLabels } from "./NoteLabels";
 import ZoomBarTW from "../../UI/ZoomBarTW";
 import { useChordGenerator } from "../../hooks/piano/useChordGenerator";
 import { rowToNoteName } from "../../features/PianoRoll/utils/noteUtils";
-import { useChannelStore } from "../../stores/useChannelStore";
+import { useChannelStore } from "../../stores/useChannelStore/useChannelStore";
 import { usePianoRollStore } from "../../stores/usePianoRollStore";
 import { usePianoRollNotes } from "../../hooks/piano/usePianoRollNotes";
 import { useTransport } from "../../Contexts/features/TransportContext";

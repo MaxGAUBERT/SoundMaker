@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
 import { useUndoManager } from '../../hooks/system/useUndoManager';
-import { buildInitialState } from "../../stores/useChannelStore";
+import { buildInitialState } from "../../stores/useChannelStore/useChannelStore";
 
 const UndoManagerContext = createContext(null);
 

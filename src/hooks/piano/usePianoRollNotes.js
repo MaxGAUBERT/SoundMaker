@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef } from "react";
-import { useChannelStore } from "../../stores/useChannelStore";
+import { useChannelStore } from "../../stores/useChannelStore/useChannelStore";
 
 export function usePianoRollNotes(currentPatternID,currentChannelID) {
   const patterns = useChannelStore(s => s.patterns);

@@ -1,6 +1,6 @@
 import { useTransport } from "../../Contexts/features/TransportContext";
 import { useStorage } from "../../Contexts/system/StorageContext";
-import { useChannelStore } from "../../stores/useChannelStore";
+import { useChannelStore } from "../../stores/useChannelStore/useChannelStore";
 
 export default function useProjectManager() {
 

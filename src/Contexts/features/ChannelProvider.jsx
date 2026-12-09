@@ -1,11 +1,11 @@
 // Contexts/features/ChannelProvider.jsx
 import { createContext, useContext } from 'react';
-import { buildInitialState, useChannelStore } from '../../stores/useChannelStore';
+import { buildInitialState, useChannelStore } from '../../stores/useChannelStore/useChannelStore';
 
 
 const ChannelContext = createContext();
 
-export { makeInitialChannels} from '../../stores/useChannelStore';
+export { makeInitialChannels} from '../../stores/useChannelStore/useChannelStore';
 
 export function ChannelProvider({ children }) {
     const store = useChannelStore();

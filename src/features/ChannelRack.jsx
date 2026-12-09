@@ -1,5 +1,5 @@
 import { useState, useRef, useMemo, memo} from "react";
-import { useChannelStore } from "../stores/useChannelStore";
+import { useChannelStore } from "../stores/useChannelStore/useChannelStore";
 import { useTransport } from "../Contexts/features/TransportContext";
 import { useGlobalColorContext } from "../Contexts/UI/GlobalColorContext";
 import { IoAddCircle, IoAddOutline } from "react-icons/io5";

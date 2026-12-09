@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useChannelStore } from "../../stores/useChannelStore";
+import { useChannelStore } from "../../stores/useChannelStore/useChannelStore";
 
 export default function PatternPicker({ isPlacing, onPlacingChange, placementError }) {
   const capture = useChannelStore(state => state.handleCaptureClips);

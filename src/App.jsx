@@ -1,4 +1,4 @@
-import { useChannelStore } from "./stores/useChannelStore";
+import { useChannelStore } from "./stores/useChannelStore/useChannelStore";
 import { useMenuActions } from "./Contexts/system/MenuActionsContext";
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { motion, AnimatePresence, useAnimate, stagger } from 'motion/react';

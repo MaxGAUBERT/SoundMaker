@@ -1,18 +1,15 @@
-// components/Playlist.jsx
 import React, { useMemo, useCallback, useState, useEffect, memo, useRef } from "react";
-import { useChannelStore } from "../../stores/useChannelStore";
+import { useChannelStore } from "../../stores/useChannelStore/useChannelStore";
 import { useGlobalColorContext } from "../../Contexts/UI/GlobalColorContext";
 import { RxWidth, RxHeight } from "react-icons/rx";
 import { useTransport } from "../../Contexts/features/TransportContext";
 import PatternPicker from "./PatternPicker";
 
-const CELL_W   = 128;
-const LABEL_W  = 80;  
+const CELL_W = 128;
+const LABEL_W = 80;
+const HEADER_CELL_W = 32;
+const HEADER_PER_COL = CELL_W / HEADER_CELL_W;
 
-const HEADER_CELL_W       = 32; 
-const HEADER_PER_COL      = CELL_W / HEADER_CELL_W;
-
-// ── Playhead ──────────────────────────────────────────────────────────────────
 const Playhead = memo(({ step, patternLength, isPlaying }) => {
   if (!isPlaying) return null;
 
@@ -25,10 +22,9 @@ const Playhead = memo(({ step, patternLength, isPlaying }) => {
   );
 });
 
-// ── TrackLabel ────────────────────────────────────────────────────────────────
 const TrackLabel = memo(({ track, colorsComponent, renameTracks }) => {
   const [isRenaming, setIsRenaming] = useState(false);
-  const [trackName, setTrackName]   = useState(track.name);
+  const [trackName, setTrackName] = useState(track.name);
 
   useEffect(() => {
     if (!isRenaming) setTrackName(track.name);
@@ -51,11 +47,11 @@ const TrackLabel = memo(({ track, colorsComponent, renameTracks }) => {
       <input
         type="text"
         value={trackName}
-        onChange={(e) => setTrackName(e.target.value)}
+        onChange={event => setTrackName(event.target.value)}
         onBlur={commitRename}
-        onKeyDown={(e) => {
-          if (e.key === "Enter")  commitRename();
-          if (e.key === "Escape") setIsRenaming(false);
+        onKeyDown={event => {
+          if (event.key === "Enter") commitRename();
+          if (event.key === "Escape") setIsRenaming(false);
         }}
         autoFocus
         style={{ color: colorsComponent.Text, backgroundColor: colorsComponent.Background }}
@@ -76,17 +72,30 @@ const TrackLabel = memo(({ track, colorsComponent, renameTracks }) => {
   );
 });
 
-// ── PlaylistCell ──────────────────────────────────────────────────────────────
 const PlaylistCell = memo(({
-  cellPatternId, cIdx, rIdx, patternName,
-  isSelected, placePattern, clearCell, openPatternInEditor,
+  cellPatternId,
+  cIdx,
+  rIdx,
+  patternName,
+  isSelected,
+  placePattern,
+  clearCell,
+  openPatternInEditor,
 }) => {
   const onClick = useCallback(event => {
-  if (event.detail <= 1) placePattern(rIdx, cIdx);
+    if (event.detail <= 1) placePattern(rIdx, cIdx);
   }, [placePattern, rIdx, cIdx]);
-  const onContextMenu = useCallback((e) => { e.preventDefault(); clearCell(rIdx, cIdx); }, [clearCell, rIdx, cIdx]);
-  const onDoubleClick = useCallback((e) => {
-    if (cellPatternId) { e.stopPropagation(); openPatternInEditor(cellPatternId); }
+
+  const onContextMenu = useCallback(event => {
+    event.preventDefault();
+    clearCell(rIdx, cIdx);
+  }, [clearCell, rIdx, cIdx]);
+
+  const onDoubleClick = useCallback(event => {
+    if (cellPatternId) {
+      event.stopPropagation();
+      openPatternInEditor(cellPatternId);
+    }
   }, [cellPatternId, openPatternInEditor]);
 
   return (
@@ -102,22 +111,29 @@ const PlaylistCell = memo(({
         ${cellPatternId
           ? `bg-gradient-to-b from-green-500 to-green-600 hover:from-green-400 hover:to-green-500
              ${isSelected ? "ring-2 ring-blue-400 ring-inset" : ""}`
-          : "bg-gray-800 hover:bg-gray-700"
-        }
+          : "bg-gray-800 hover:bg-gray-700"}
       `}
       title={patternName ?? "Empty"}
     >
       {patternName && (
-        <div className="text-[10px] font-bold text-center leading-tight pt-1">{patternName}</div>
+        <div className="text-[10px] font-bold text-center leading-tight pt-1">
+          {patternName}
+        </div>
       )}
     </div>
   );
 });
 
-// ── TrackRow ──────────────────────────────────────────────────────────────────
 const TrackRow = memo(({
-  track, rIdx, patternMap, currentPatternID,
-  colorsComponent, placePattern, clearCell, openPatternInEditor, renameTracks,
+  track,
+  rIdx,
+  patternMap,
+  currentPatternID,
+  colorsComponent,
+  placePattern,
+  clearCell,
+  openPatternInEditor,
+  renameTracks,
 }) => (
   <div className="flex hover:bg-gray-800/50">
     <TrackLabel track={track} colorsComponent={colorsComponent} renameTracks={renameTracks} />
@@ -137,35 +153,39 @@ const TrackRow = memo(({
   </div>
 ));
 
-// ── Playlist ──────────────────────────────────────────────────────────────────
 const Playlist = memo(() => {
-  const patterns          = useChannelStore(s => s.patterns);
+  const patterns = useChannelStore(s => s.patterns);
   const setCurrentPatternID = useChannelStore(s => s.setCurrentPatternID);
-  const width             = useChannelStore(s => s.width); 
-  const pCols             = useChannelStore(s => s.pCols);
-  const pRows             = useChannelStore(s => s.pRows);
-  const playlistTracks    = useChannelStore(s => s.playlistTracks);
+  const width = useChannelStore(s => s.width);
+  const pCols = useChannelStore(s => s.pCols);
+  const pRows = useChannelStore(s => s.pRows);
+  const playlistTracks = useChannelStore(s => s.playlistTracks);
   const getTrackGrid = useChannelStore(s => s.getTrackGrid);
-  const currentPatternID  = useChannelStore(s => s.currentPatternID);
+  const currentPatternID = useChannelStore(s => s.currentPatternID);
   const selectedPatternId = useChannelStore(s => s.selectedPatternId);
   const clips = useChannelStore(s => s.clips);
 
-  const setPWidth         = useChannelStore(s => s.setPCols); 
-  const setPHeight        = useChannelStore(s => s.setPRows); 
-  const setSelectedPatternId = useChannelStore(s => s.setSelectedPatternId);
-  const placePatternRaw   = useChannelStore(s => s.placeClip);
-  const clearCellRaw      = useChannelStore(s => s.removeClip);
-  const renameTracks      = useChannelStore(s => s.renameTrack);
+  const multiDrawing = useChannelStore(s => s.multiDrawing);
+  const setMultiDrawing = useChannelStore(s => s.setMultiDrawing);
+  const placeSomeClips = useChannelStore(s => s.placeSomeClips);
+  const numberOfClipsToPlace = useChannelStore(s => s.numberOfClipsToPlace);
+  const setNumberOfClipsToPlace = useChannelStore(s => s.setNumberOfClipsToPlace);
 
-  // ── Sélection ─────────────────────────────────────────────────────────────
-  const isDragging      = useChannelStore(s => s.isDragging);
-  const isDraggingRef   = useRef(false);
-  const startSelection  = useChannelStore(s => s.startSelection);
-  const selectedIds     = useChannelStore(s => s.selectedIds);
-  const setSelection    = useChannelStore(s => s.setSelection);
-  const clearSelection  = useChannelStore(s => s.clearSelection);
-  const stopSelection   = useChannelStore(s => s.stopSelection);
-  const holdTimer       = useRef(null);
+  const setPWidth = useChannelStore(s => s.setPCols);
+  const setPHeight = useChannelStore(s => s.setPRows);
+  const setSelectedPatternId = useChannelStore(s => s.setSelectedPatternId);
+  const placePatternRaw = useChannelStore(s => s.placeClip);
+  const clearCellRaw = useChannelStore(s => s.removeClip);
+  const renameTracks = useChannelStore(s => s.renameTrack);
+
+  const isDragging = useChannelStore(s => s.isDragging);
+  const isDraggingRef = useRef(false);
+  const startSelection = useChannelStore(s => s.startSelection);
+  const selectedIds = useChannelStore(s => s.selectedIds);
+  const setSelection = useChannelStore(s => s.setSelection);
+  const clearSelection = useChannelStore(s => s.clearSelection);
+  const stopSelection = useChannelStore(s => s.stopSelection);
+  const holdTimer = useRef(null);
 
   const placeCapturedClips = useChannelStore(s => s.placeCapturedClips);
   const hasCapture = useChannelStore(s => (s.capturedClips?.length ?? 0) > 0);
@@ -173,39 +193,32 @@ const Playlist = memo(() => {
   const [placementError, setPlacementError] = useState("");
   const isPlacing = isPlacingCapture && hasCapture;
 
-  useEffect(() => { isDraggingRef.current = isDragging; }, [isDragging]);
+  useEffect(() => {
+    isDraggingRef.current = isDragging;
+  }, [isDragging]);
 
   const { colorsComponent } = useGlobalColorContext();
-  const { currentStep, isPlaying } = useTransport(); 
+  const { currentStep, isPlaying } = useTransport();
 
   const openPatternInEditor = useCallback(
-    (patternId) => setCurrentPatternID(patternId),
+    patternId => setCurrentPatternID(patternId),
     [setCurrentPatternID]
   );
 
-  const tracksWithGrid = useMemo(() =>
-    playlistTracks.map(t => ({ ...t, grid: getTrackGrid(t.id) })),
-    [playlistTracks, getTrackGrid, clips, pCols] 
+  const tracksWithGrid = useMemo(
+    () => playlistTracks.map(track => ({ ...track, grid: getTrackGrid(track.id) })),
+    [playlistTracks, getTrackGrid, clips, pCols]
   );
-
-  /*
-  const placePattern = useCallback(
-    (r, c) => placePatternRaw(r, c, selectedPatternId),
-    [placePatternRaw, selectedPatternId]
-  );
-
-  */
 
   const changeCapturePlacement = useCallback(active => {
     setIsPlacingCapture(active);
     setPlacementError("");
   }, []);
 
-
-
   const placePattern = useCallback((rIdx, cIdx) => {
     if (!isPlacing) {
-      placePatternRaw(rIdx, cIdx, selectedPatternId);
+      const place = multiDrawing ? placeSomeClips : placePatternRaw;
+      place(rIdx, cIdx, selectedPatternId);
       return;
     }
 
@@ -215,28 +228,28 @@ const Playlist = memo(() => {
       setPlacementError("Placement impossible ici. Essaie une autre cellule.");
     }
   }, [
-    isPlacing, placeCapturedClips, placePatternRaw,
+    isPlacing, placeCapturedClips, placePatternRaw, multiDrawing, placeSomeClips,
     selectedPatternId, changeCapturePlacement,
   ]);
 
-
   const clearCell = useCallback(
-    (r, c) => clearCellRaw(r, c),
+    (row, column) => clearCellRaw(row, column),
     [clearCellRaw]
   );
 
   function handleMouseDown(headerIdx) {
     holdTimer.current = setTimeout(() => {
       const col = Math.floor(headerIdx / HEADER_PER_COL);
-      setSelection(col, col);  
+      setSelection(col, col);
     }, 300);
   }
 
   function handleMouseEnter(headerIdx) {
     if (!isDraggingRef.current) return;
-    const col  = Math.floor(headerIdx / HEADER_PER_COL);
+
+    const col = Math.floor(headerIdx / HEADER_PER_COL);
     const from = Math.min(startSelection ?? col, col);
-    const to   = Math.max(startSelection ?? col, col);
+    const to = Math.max(startSelection ?? col, col);
     setSelection(from, to);
   }
 
@@ -246,6 +259,7 @@ const Playlist = memo(() => {
       stopSelection();
     };
     document.addEventListener("mouseup", stop);
+
     return () => {
       clearTimeout(holdTimer.current);
       document.removeEventListener("mouseup", stop);
@@ -254,6 +268,7 @@ const Playlist = memo(() => {
 
   const headerRow = useMemo(() => {
     const totalHeaderCells = pCols * HEADER_PER_COL;
+
     return (
       <div
         style={{ borderColor: colorsComponent.Border, backgroundColor: colorsComponent.Background }}
@@ -263,15 +278,16 @@ const Playlist = memo(() => {
           style={{ minWidth: LABEL_W, borderColor: colorsComponent.Border, color: colorsComponent.Text }}
           className="border-r flex items-center justify-center text-xs flex-shrink-0"
         />
-        {Array.from({ length: totalHeaderCells }).map((_, i) => {
-          const col         = Math.floor(i / HEADER_PER_COL);
-          const isColStart  = i % HEADER_PER_COL === 0;
-          const isColSel    = selectedIds.includes(col);
+        {Array.from({ length: totalHeaderCells }, (_, index) => {
+          const col = Math.floor(index / HEADER_PER_COL);
+          const isColStart = index % HEADER_PER_COL === 0;
+          const isColSel = selectedIds.includes(col);
+
           return (
             <div
-              key={i}
-              onMouseDown={() => handleMouseDown(i)}
-              onMouseEnter={() => handleMouseEnter(i)}
+              key={index}
+              onMouseDown={() => handleMouseDown(index)}
+              onMouseEnter={() => handleMouseEnter(index)}
               onDoubleClick={clearSelection}
               style={{ width: HEADER_CELL_W }}
               className={`
@@ -293,60 +309,97 @@ const Playlist = memo(() => {
 
   const patternMap = useMemo(() => {
     const map = Object.create(null);
-    for (const p of patterns) map[p.id] = p;
+    for (const pattern of patterns) map[pattern.id] = pattern;
     return map;
   }, [patterns]);
 
   return (
     <div className="flex flex-col h-full">
-      {/* Header controls */}
       <div
         style={{ backgroundColor: colorsComponent.Background, borderColor: colorsComponent.Border }}
         className="p-3 border-b flex-shrink-0"
       >
-        <h2 style={{ color: colorsComponent.Text }} className="font-semibold text-lg mb-3">Playlist</h2>
+        <h2 style={{ color: colorsComponent.Text }} className="font-semibold text-lg mb-3">
+          Playlist
+        </h2>
 
         <div className="grid grid-cols-8 gap-4 mb-3">
           <div>
             <label style={{ color: colorsComponent.Text }} className="text-xs block mb-1">
               <RxWidth size={15} />: {pCols}
             </label>
-            <input type="range" min={8} max={128} value={pCols}
-              onChange={(e) => setPWidth(Number(e.target.value))} className="w-full" />
+            <input
+              type="range"
+              min={8}
+              max={128}
+              value={pCols}
+              onChange={event => setPWidth(Number(event.target.value))}
+              className="w-full"
+            />
           </div>
           <div>
             <label style={{ color: colorsComponent.Text }} className="text-xs block mb-1">
               <RxHeight size={15} />: {pRows}
             </label>
-            <input type="range" min={4} max={32} value={pRows}
-              onChange={(e) => setPHeight(Number(e.target.value))} className="w-full" />
+            <input
+              type="range"
+              min={4}
+              max={32}
+              value={pRows}
+              onChange={event => setPHeight(Number(event.target.value))}
+              className="w-full"
+            />
           </div>
         </div>
 
-           <div className="flex gap-2 flex-row overflow-auto">
+        <div className="flex gap-2 flex-row overflow-auto">
           <span className="text-gray-400 text-xs">Patterns:</span>
-          {patterns.map(p => (
+          {patterns.map(pattern => (
             <button
-              key={p.id}
-              onClick={() => setSelectedPatternId(p.id)}
-              onDoubleClick={() => openPatternInEditor(p.id)}
+              key={pattern.id}
+              onClick={() => setSelectedPatternId(pattern.id)}
+              onDoubleClick={() => openPatternInEditor(pattern.id)}
               className={`px-3 py-1 rounded text-xs transition-all ${
-                selectedPatternId === p.id
+                selectedPatternId === pattern.id
                   ? "bg-blue-600 text-white shadow-lg shadow-blue-500/50"
                   : "bg-gray-700 text-gray-300 hover:bg-gray-600"
               }`}
             >
-              {"Pattern " + p.id}
+              {`Pattern ${pattern.id}`}
             </button>
           ))}
         </div>
 
-          <div className="mt-2">
+        <div className="mt-2">
           <PatternPicker
             isPlacing={isPlacing}
             onPlacingChange={changeCapturePlacement}
             placementError={isPlacing ? placementError : ""}
           />
+
+          <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-gray-200">
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={multiDrawing}
+                onChange={event => setMultiDrawing(event.target.checked)}
+              />
+              Multi Drawing
+            </label>
+            <label className="flex items-center gap-2">
+              Clips per click
+              <input
+                type="number"
+                min={1}
+                max={128}
+                step={1}
+                disabled={!multiDrawing}
+                value={numberOfClipsToPlace}
+                onChange={event => setNumberOfClipsToPlace(event.target.valueAsNumber)}
+                className="w-16 rounded border border-gray-600 bg-gray-800 px-2 py-1 disabled:opacity-50"
+              />
+            </label>
+          </div>
         </div>
 
         <div style={{ color: colorsComponent.Text }} className="text-[10px] mt-2">
@@ -354,7 +407,6 @@ const Playlist = memo(() => {
         </div>
       </div>
 
-      {/* Scrollable grid */}
       <div className="flex-1 overflow-auto">
         <div className="relative inline-block min-w-full">
           <Playhead step={currentStep} patternLength={width} isPlaying={isPlaying} />

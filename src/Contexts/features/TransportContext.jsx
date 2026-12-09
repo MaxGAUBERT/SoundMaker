@@ -3,7 +3,7 @@ import * as Tone from "tone";
 import { useChannels } from "./ChannelProvider";
 import { TRANSPORT_ACTIONS, initialState, transportReducer } from "../../reducers/transportReducer";
 import { rowToNoteName } from "../../features/PianoRoll/utils/noteUtils";
-import { useChannelStore } from "../../stores/useChannelStore";
+import { useChannelStore } from "../../stores/useChannelStore/useChannelStore";
 import { connectFXSource } from "../../features/FXChain/fxAudio";
 
 const TransportContext = createContext();

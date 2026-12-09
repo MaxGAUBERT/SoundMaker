@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useUndoManagerContext } from './UndoManagerContext';
-import { useChannelStore } from '../../stores/useChannelStore';
+import { useChannelStore } from '../../stores/useChannelStore/useChannelStore';
 
 export function UndoManagerBridge() {
     const { setChannelState, channelState } = useUndoManagerContext();
