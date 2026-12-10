@@ -22,19 +22,29 @@ html, body, #root {
 }
 
 *::-webkit-scrollbar {
-  width: 12px;
+  width: 4px;
+  height: 8px;
 }
 
 *::-webkit-scrollbar-track {
-  background: black;
+  background: #14171c;
 }
 
 *::-webkit-scrollbar-thumb {
-  background-color: gray;
-  border-radius: 10px;
-  border: 2px solid black;
+  background: #64748b;
+  border-radius: 999px;
 }
 
+*::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #64748b #14171c;
+  }
+}
 
 a {
   font-weight: 500;

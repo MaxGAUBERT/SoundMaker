@@ -350,9 +350,7 @@ const Playlist = memo(() => {
               className="w-full"
             />
           </div>
-        </div>
-
-        <div className="flex gap-2 flex-row overflow-auto">
+          <div className="flex gap-2 flex-row overflow-auto w-120">
           <span className="text-gray-400 text-xs">Patterns:</span>
           {patterns.map(pattern => (
             <button
@@ -369,14 +367,8 @@ const Playlist = memo(() => {
             </button>
           ))}
         </div>
-
+        </div>
         <div className="mt-2">
-          <PatternPicker
-            isPlacing={isPlacing}
-            onPlacingChange={changeCapturePlacement}
-            placementError={isPlacing ? placementError : ""}
-          />
-
           <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-gray-200">
             <label className="flex items-center gap-2">
               <input
@@ -399,6 +391,11 @@ const Playlist = memo(() => {
                 className="w-16 rounded border border-gray-600 bg-gray-800 px-2 py-1 disabled:opacity-50"
               />
             </label>
+            <PatternPicker
+            isPlacing={isPlacing}
+            onPlacingChange={changeCapturePlacement}
+            placementError={isPlacing ? placementError : ""}
+          />
           </div>
         </div>
 
