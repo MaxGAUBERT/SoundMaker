@@ -5,6 +5,7 @@ import { TRANSPORT_ACTIONS, initialState, transportReducer } from "../../reducer
 import { rowToNoteName } from "../../features/PianoRoll/utils/noteUtils";
 import { useChannelStore } from "../../stores/useChannelStore/useChannelStore";
 import { connectFXSource } from "../../features/FXChain/fxAudio";
+import { useSettings } from "../system/SettingsContexts";
 
 const TransportContext = createContext();
 const RESET_TRANSPORT = Symbol("reset transport");
@@ -14,10 +15,27 @@ function disposeSampler({ sampler, disconnectFX }) {
   sampler.dispose();
 }
 
+
+function makeTransportState(defaultBpm) {
+  const bpm = typeof defaultBpm === "string" ? Number(defaultBpm) : defaultBpm;
+  if (!Number.isFinite(bpm) || bpm <= 0) return { ...initialState };
+
+  return transportReducer(initialState, {
+    type: TRANSPORT_ACTIONS.SET_BPM,
+    payload: bpm,
+  });
+}
+
 export function TransportProvider({ children }) {
+  const { settings } = useSettings();
+  const defaultBpm = settings?.bpm;
+
   const [state, dispatch] = useReducer(
-    (current, action) => action.type === RESET_TRANSPORT ? { ...initialState } : transportReducer(current, action),
-    initialState,
+    (current, action) => action.type === RESET_TRANSPORT
+      ? makeTransportState(action.payload)
+      : transportReducer(current, action),
+    defaultBpm,
+    makeTransportState,
   );
 
   // ── Store unifié ──────────────────────────────────────────────────────────
@@ -28,12 +46,14 @@ export function TransportProvider({ children }) {
   const setSelection   = useChannelStore(s => s.setSelection);
   const startSelection = useChannelStore(s => s.startSelection);
   const selectionEnd   = useChannelStore(s => s.selectionEnd);
+  const bpm            = useChannelStore(s => s.bpm);
 
   // ── Refs audio ────────────────────────────────────────────────────────────
   const loopRef           = useRef(null);
   const metronomeSynthRef = useRef(null);
   const samplersRef       = useRef(new Map());
   const stepIndexRef      = useRef(0);
+  const bpmRef            = useRef(bpm);
 
   // ── Refs réactives (lues dans Tone.Loop sans recréer la loop) ─────────────
   const metronomeEnabledRef = useRef(state.metronomeEnabled);
@@ -60,6 +80,7 @@ export function TransportProvider({ children }) {
   // FIX : dépendances correctes (la valeur, pas ref.current)
   useEffect(() => { startSelRef.current         = startSelection;         }, [startSelection]);
   useEffect(() => { endSelRef.current           = selectionEnd;           }, [selectionEnd]);
+  useEffect(() => {bpmRef.current               = bpm                     }, [bpm]);
 
   // ── Samplers par canal et URL, partagés entre les patterns ─────────────────
   useEffect(() => {
@@ -237,7 +258,7 @@ export function TransportProvider({ children }) {
 
   // ── BPM ───────────────────────────────────────────────────────────────────
   useEffect(() => {
-    Tone.getTransport.bpm = state.bpm;
+    Tone.getTransport().bpm.value = state.bpm;
   }, [state.bpm]);
 
   // ── Actions ───────────────────────────────────────────────────────────────
@@ -255,7 +276,14 @@ export function TransportProvider({ children }) {
 
   const toggleMetronome  = useCallback(() => dispatch({ type: TRANSPORT_ACTIONS.TOGGLE_METRONOME }), []);
   const toggleLoop       = useCallback(() => dispatch({ type: TRANSPORT_ACTIONS.TOGGLE_LOOP }),       []);
-  const setBpm           = useCallback((bpm)  => dispatch({ type: TRANSPORT_ACTIONS.SET_BPM,           payload: bpm  }), []);
+  //const setBpm           = useCallback((bpm)  => dispatch({ type: TRANSPORT_ACTIONS.SET_BPM,           payload: bpm  }), []);
+  const setBpm = useCallback(value => {
+    const bpm = typeof value === "string" ? Number(value) : value;
+
+    if (Number.isFinite(bpm) && bpm > 0) {
+      dispatch({ type: TRANSPORT_ACTIONS.SET_BPM, payload: bpm });
+    }
+  }, []);
   const setMode          = useCallback((mode) => dispatch({ type: TRANSPORT_ACTIONS.SET_MODE,          payload: mode }), []);
   const setCurrentStep   = useCallback((step) => {
     stepIndexRef.current = step;
@@ -284,7 +312,7 @@ export function TransportProvider({ children }) {
       dispatch({ type: TRANSPORT_ACTIONS.TOGGLE_LOOP });
     if (typeof data.metronomeEnabled === "boolean" && data.metronomeEnabled !== state.metronomeEnabled)
       dispatch({ type: TRANSPORT_ACTIONS.TOGGLE_METRONOME });
-  }, [stop, state.loopEnabled, state.metronomeEnabled]);
+  }, [stop, state.loopEnabled, state.metronomeEnabled, setBpm]);
 
   const reset = useCallback(() => {
     stepIndexRef.current = 0;
@@ -292,8 +320,8 @@ export function TransportProvider({ children }) {
       for (const { sampler } of byUrl.values()) sampler.releaseAll();
     }
     metronomeSynthRef.current?.triggerRelease();
-    dispatch({ type: RESET_TRANSPORT });
-  }, []);
+    dispatch({ type: RESET_TRANSPORT, payload: defaultBpm })
+  }, [defaultBpm]);
 
   // ── Context value ─────────────────────────────────────────────────────────
   const value = {

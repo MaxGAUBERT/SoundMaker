@@ -211,7 +211,7 @@ export const TopBar = ({
       <button 
         onClick={clearAll} 
         className="px-4 py-2 bg-red-600 hover:bg-red-700 rounded transition-colors"
-        title="Clear All Notes"
+        title="Clear All Notes (a)"
         aria-label="Clear All Notes"
       >
         <MdOutlineDeleteOutline size={20} />

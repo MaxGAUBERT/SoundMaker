@@ -185,9 +185,10 @@ function Settings({
     content: (
       <div className="flex flex-col gap-2 text-sm">
         <p>
-          <strong>Sound Maker</strong> v0.1
+          <strong>Sound Maker</strong> 
+          <h3 className="italic bold"> Create beyond your limit </h3>
         </p>
-        <p>A powerfull digital audio workstation</p>
+        <p>A powerfull digital audio workstation made in React JS</p>
       </div>
     ),
   },

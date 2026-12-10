@@ -4,13 +4,19 @@ import { PiMetronomeFill } from "react-icons/pi";
 import { SlLoop } from "react-icons/sl";
 import { FaItunesNote } from "react-icons/fa";
 import { BiSolidPlaylist } from "react-icons/bi";
+import { useState } from "react";
 import { useSettings } from "../Contexts/system/SettingsContexts";
 
 export default function TransportBar(){
     const { play, isPlaying, pause, stop, toggleMetronome, metronomeEnabled,
-        toggleLoop, loopEnabled, mode, setMode} = useTransport();
-    
-        const {settings, updateSetting} = useSettings();
+        toggleLoop, loopEnabled, mode, setMode, bpm, setBpm} = useTransport();
+
+        const [bpmDraft, setBpmDraft] = useState(null);
+
+        const commitBpm = () => {
+            if (bpmDraft !== null) setBpm(bpmDraft);
+            setBpmDraft(null);
+        };
 
     return (
     
@@ -62,11 +68,20 @@ export default function TransportBar(){
 
                 <input
                     type="number"
-                    value={settings.bpm}
-                    min={1}
+                    aria-label="BPM"
+                    min={20}
                     max={300}
                     step={1}
-                    onChange={(e) => updateSetting("bpm", Number(e.target.value))}
+                    value={bpmDraft ?? bpm}
+                    onChange={event => setBpmDraft(event.currentTarget.value)}
+                    onBlur={commitBpm}
+                    onKeyDown={event => {
+                        if (event.key === "Enter") {
+                        event.preventDefault();
+                        event.currentTarget.blur();
+                        }
+                        if (event.key === "Escape") setBpmDraft(null);
+                    }}
                     />
             </div>
     
