@@ -1,4 +1,4 @@
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useState, useRef } from "react";
 
 import { useChannels } from "../features/ChannelProvider";
 import useProjectManager from "../../hooks/system/useProjectManager";
@@ -16,7 +16,8 @@ export function MenuActionsProvider({ children }) {
   const { undo, redo, canUndo, canRedo } = useChannels();
   //const {settings} = useSettings();
 
-  const { save, saveAs, load, newProject } = useProjectManager(); 
+  const { save, saveAs, load, newProject, exportJSON, importJSON } = useProjectManager(); 
+  const projectFile = useRef(null);
 
   const [showModal, setShowModal] = useState({
     New: false,
@@ -35,6 +36,19 @@ export function MenuActionsProvider({ children }) {
   const togglePianoRoll = () => setShowModal(prev => ({ ...prev, PianoRoll: !prev.PianoRoll }));
   const closePianoRoll = () => close("PianoRoll");
 
+  const handleProjectFile = async event => {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file) return;
+
+    try {
+      await importJSON(file);
+    } catch (error) {
+      window.alert(error.message);
+    }
+  };
+
 
 
 
@@ -49,6 +63,8 @@ export function MenuActionsProvider({ children }) {
     "Redo":        redo,
     "FXChain":     toggleFXChain,
     "PianoRoll":  togglePianoRoll,
+    "Import": () => projectFile.current?.click(),
+    "Export": () => exportJSON().catch(error => window.alert(error.message)),
   };
 
   const executeAction = (key) => {
@@ -62,7 +78,8 @@ export function MenuActionsProvider({ children }) {
       value={{
         executeAction, actions, canUndo, canRedo,
         showFXChain: showModal.FXChain, closeFXChain,
-        showPianoRoll: showModal.PianoRoll, closePianoRoll
+        showPianoRoll: showModal.PianoRoll, closePianoRoll,
+        handleProjectFile
       }}
     >
       {children}
@@ -111,7 +128,14 @@ export function MenuActionsProvider({ children }) {
           title="Settings"
         />
       )}
-    
+
+      <input
+        ref={projectFile}
+        type="file"
+        accept=".json,application/json"
+        hidden
+        onChange={handleProjectFile}
+    />
 
     </MenuActionsContext.Provider>
   );

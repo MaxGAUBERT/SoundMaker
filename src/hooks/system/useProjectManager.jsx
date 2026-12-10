@@ -1,6 +1,7 @@
 import { useTransport } from "../../Contexts/features/TransportContext";
 import { useStorage } from "../../Contexts/system/StorageContext";
 import { useChannelStore } from "../../stores/useChannelStore/useChannelStore";
+import { exportProjectFile, importProjectFile } from "./projectJSON";
 
 export default function useProjectManager() {
 
@@ -58,6 +59,34 @@ export default function useProjectManager() {
     storage.setCurrentProjectId(null);
   };
 
+  const exportJSON = () => {
+    const project = collect();
+    const currentProject = storage.projects?.find(
+      item => item.id === storage.currentProjectId
+    );
 
-  return { save, saveAs, load, newProject };
+    return exportProjectFile({
+      ...project,
+      meta: { ...project.meta, name: currentProject?.name },
+      transport: { ...project.transport, mode: transport.mode },
+    });
+  };
+
+  const importJSON = async file => {
+    const project = await importProjectFile(file);
+    const channels = useChannelStore.getState();
+
+    channels.setState(project.channels);
+    channels.clearSelection();
+    transport.setState(project.transport);
+
+    if (project.transport.mode === "song" || project.transport.mode === "pattern") {
+      transport.setMode(project.transport.mode);
+    }
+
+    storage.setCurrentProjectId(null);
+  };
+
+
+  return { save, saveAs, load, newProject, exportJSON, importJSON };
 }

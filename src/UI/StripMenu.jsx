@@ -5,7 +5,7 @@ const MENU = [
   {
     id: "file",
     label: "File",
-    items: ["New Project", "Load Project", "Save As", "Save", "Settings", "Exit"],
+    items: ["New Project", "Load Project", "Save As", "Save", "Import", "Export", "Settings", "Exit"],
   },
   {
     id: "edit",
