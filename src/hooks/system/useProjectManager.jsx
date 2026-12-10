@@ -6,14 +6,21 @@ import { exportProjectFile, importProjectFile } from "./projectJSON";
 export default function useProjectManager() {
 
   const transport = useTransport();
-  const storage   = useStorage();
+  const storage = useStorage();
+  const currentProject = storage.projects?.find(
+    item => item.id === storage.currentProjectId
+  );
+
+  const projectName =
+  currentProject?.name?.trim() || storage.projectName?.trim() || "";
 
 
   const collect = () => ({
     meta: { version: 1 },
 
-    channels: useChannelStore.getState().getState(),
     transport: transport.getState(),
+    channels: useChannelStore.getState().getState(),
+    projectName,
   });
 
 
@@ -39,7 +46,7 @@ export default function useProjectManager() {
     }
   };
 
-
+  /*
   const load = (id) => {
 
     const data = storage.loadProject(id);
@@ -51,6 +58,7 @@ export default function useProjectManager() {
 
     storage.setCurrentProjectId(id);
   };
+  */
 
   const newProject = () => {
     transport.reset();
@@ -59,17 +67,14 @@ export default function useProjectManager() {
     storage.setCurrentProjectId(null);
   };
 
-  const exportJSON = () => {
+  const exportJSON = (fileName = projectName) => {
     const project = collect();
-    const currentProject = storage.projects?.find(
-      item => item.id === storage.currentProjectId
-    );
 
     return exportProjectFile({
-      ...project,
-      meta: { ...project.meta, name: currentProject?.name },
-      transport: { ...project.transport, mode: transport.mode },
-    });
+    ...project,
+    meta: { ...project.meta, name: fileName.trim() || projectName },
+    transport: { ...project.transport, mode: transport.mode },
+  });
   };
 
   const importJSON = async file => {
@@ -88,5 +93,5 @@ export default function useProjectManager() {
   };
 
 
-  return { save, saveAs, load, newProject, exportJSON, importJSON };
+  return { save, saveAs, newProject, exportJSON, importJSON, projectName };
 }

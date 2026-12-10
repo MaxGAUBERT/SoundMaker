@@ -4,25 +4,20 @@ import { useChannels } from "../features/ChannelProvider";
 import useProjectManager from "../../hooks/system/useProjectManager";
 
 import NewProjectModal from "../../UI/Modals/NewProjectModal";
-import LoadProjectModal from "../../UI/Modals/LoadProjectModal";
-import SaveAsProjectModal from "../../UI/Modals/SaveAsProjectModal";
 import Settings from "../../UI/Modals/Settings";
-import PianoRoll from "../../features/PianoRoll/PianoRoll";
+import ExportProjectModal from "../../UI/Modals/ExportProjectModal";
 
 const MenuActionsContext = createContext(null);
 
 export function MenuActionsProvider({ children }) {
 
   const { undo, redo, canUndo, canRedo } = useChannels();
-  //const {settings} = useSettings();
-
-  const { save, saveAs, load, newProject, exportJSON, importJSON } = useProjectManager(); 
+  const { save, newProject, exportJSON, importJSON, projectName } = useProjectManager(); 
   const projectFile = useRef(null);
 
   const [showModal, setShowModal] = useState({
     New: false,
-    Load: false,
-    SaveAs: false,
+    Export: false,
     Settings: false,
     Exit: false,
     FXChain: false,
@@ -35,6 +30,7 @@ export function MenuActionsProvider({ children }) {
   const closeFXChain = () => close("FXChain");
   const togglePianoRoll = () => setShowModal(prev => ({ ...prev, PianoRoll: !prev.PianoRoll }));
   const closePianoRoll = () => close("PianoRoll");
+  const closeExportModal = () => close("Export");
 
   const handleProjectFile = async event => {
     const input = event.currentTarget;
@@ -54,9 +50,7 @@ export function MenuActionsProvider({ children }) {
 
   const actions = {
     "New Project": () => open("New"),
-    "Load Project": () => open("Load"),
     "Save":        () => save(),
-    "Save As":     () => open("SaveAs"),
     "Settings":    () => open("Settings"),
     "Exit":        () => { if (confirm("Exit without saving?")) window.close(); },
     "Undo":        undo,
@@ -64,7 +58,7 @@ export function MenuActionsProvider({ children }) {
     "FXChain":     toggleFXChain,
     "PianoRoll":  togglePianoRoll,
     "Import": () => projectFile.current?.click(),
-    "Export": () => exportJSON().catch(error => window.alert(error.message)),
+    "Export": () => open("Export"),
   };
 
   const executeAction = (key) => {
@@ -88,33 +82,10 @@ export function MenuActionsProvider({ children }) {
       {showModal.New && (
         <NewProjectModal
           onClose={() => close("New")}
-          onCreate={(name) => {
-            newProject();   
-            saveAs(name);   
+          onCreate={() => {
+            newProject();     
             close("New");
             closeFXChain();
-          }}
-        />
-      )}
-
-      {/* Load */}
-      {showModal.Load && (
-        <LoadProjectModal
-          onClose={() => close("Load")}
-          onLoad={(id) => {
-            load(id);     
-            close("Load");
-          }}
-        />
-      )}
-
-      {/* Save As */}
-      {showModal.SaveAs && (
-        <SaveAsProjectModal
-          onClose={() => close("SaveAs")}
-          onSaveAs={(name) => {
-            saveAs(name);   
-            close("SaveAs");
           }}
         />
       )}
@@ -128,6 +99,14 @@ export function MenuActionsProvider({ children }) {
           title="Settings"
         />
       )}
+  
+      {showModal.Export && (
+        <ExportProjectModal
+          onClose={closeExportModal}
+          onExport={exportJSON}
+          projectName={projectName}
+        />
+      )}   
 
       <input
         ref={projectFile}
@@ -135,7 +114,7 @@ export function MenuActionsProvider({ children }) {
         accept=".json,application/json"
         hidden
         onChange={handleProjectFile}
-    />
+      />
 
     </MenuActionsContext.Provider>
   );

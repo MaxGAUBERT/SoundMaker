@@ -237,7 +237,7 @@ export function TransportProvider({ children }) {
 
   // ── BPM ───────────────────────────────────────────────────────────────────
   useEffect(() => {
-    Tone.Transport.bpm.rampTo(state.bpm, 0.1);
+    Tone.getTransport.bpm = state.bpm;
   }, [state.bpm]);
 
   // ── Actions ───────────────────────────────────────────────────────────────

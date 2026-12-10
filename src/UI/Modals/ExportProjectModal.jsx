@@ -1,0 +1,105 @@
+import { useState } from 'react';
+import { useGlobalColorContext } from '../../Contexts/UI/GlobalColorContext';
+
+
+const ExportProjectModal = ({ onClose, onExport, projectName: initialName = "" }) => {
+  
+  const [projectName, setProjectName] = useState(initialName);
+  const [error, setError] = useState('');
+  const {colorsComponent} = useGlobalColorContext();
+  const [isExporting, setIsExporting] = useState(false);
+
+  const handleSubmit = async event => {
+  event.preventDefault();
+  if (isExporting) return;
+
+  const name = projectName.trim();
+
+  if (name.length < 2 || name.length > 50) {
+    setError("Project name must be between 2 and 50 characters.");
+    return;
+  }
+
+  setError("");
+  setIsExporting(true);
+
+  try {
+    await onExport(name);
+    onClose();
+  } catch (error) {
+    setError(error instanceof Error ? error.message : "Export failed.");
+  } finally {
+    setIsExporting(false);
+  }
+  };
+
+  const handleInputChange = (e) => {
+    setProjectName(e.target.value);
+    if (error) setError('');
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-opacity-10 text-white">
+      <div style={{backgroundColor: colorsComponent.BackgroundIO, color: colorsComponent.TextIO}} className="p-6 rounded-xl shadow-xl w-full max-w-md relative border">
+        <h2 className="text-2xl font-bold mb-4">Save Project As</h2>
+        
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium mb-2">
+              Project Name:
+            </label>
+            <input
+              type="text"
+              value={projectName}
+              onChange={handleInputChange}
+              placeholder="Enter project name..."
+              className={`w-full px-4 py-2 border rounded focus:outline-none focus:ring-2 ${
+                error 
+                  ? 'border-red-500 focus:ring-red-500' 
+                  : 'border-gray-300 focus:ring-blue-500'
+              }`}
+              autoFocus
+              maxLength={50}
+            />
+            {error && (
+              <p className="text-red-500 text-sm mt-1">{error}</p>
+            )}
+            <p className="text-gray-500 text-xs mt-1">
+              {projectName.length}/50 characters
+            </p>
+          </div>
+          
+          <div className="flex gap-2">
+            <button
+              type="submit"
+              disabled={!projectName.trim()}
+              className={`flex-1 px-4 py-2 rounded transition-colors ${
+                projectName.trim()
+                  ? 'bg-blue-600 text-white hover:bg-blue-700'
+                  : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+              }`}
+            >
+              Export
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex-1 bg-gray-500 text-white px-4 py-2 rounded hover:bg-gray-600 transition-colors"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+        
+        <button
+          onClick={onClose}
+          className="absolute top-2 right-2 text-gray-500 hover:text-black text-xl"
+        >
+          ✕
+        </button>
+      </div>
+    </div>
+  );
+};
+
+export default ExportProjectModal;
