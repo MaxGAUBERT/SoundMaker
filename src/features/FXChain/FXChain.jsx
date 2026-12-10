@@ -122,7 +122,7 @@ export default function FXChain() {
       className="flex h-full flex-col overflow-auto"
       style={{ color: colorsComponent.Text, backgroundColor: colorsComponent.Background }}
     >
-      <div className="flex items-start gap-3 p-3">
+      <div className="flex flex-start gap-3 p-3">
         <FXSlot label="Master" slot={0} trackKey={MASTER} preset={mix[MASTER] ?? DEFAULT_SETTINGS} updateTrack={updateTrack} />
         {[...(pattern?.ch ?? [])].sort((a, b) =>
           (slots.get(a.id) ?? Infinity) - (slots.get(b.id) ?? Infinity)

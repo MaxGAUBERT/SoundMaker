@@ -319,7 +319,7 @@ function ProjectWorkspace() {
           {showFXChain && (
             <aside
               aria-label="FX Chain"
-              className="h-[30%] min-h-0 shrink-0 overflow-hidden border-gray-700 md:h-full md:w-[280px] md:max-w-[30%] md:border-l"
+              className="h-[30%] min-h-0 shrink-0 overflow-hidden border-gray-700 md:h-full md:w-[280px] md:max-w-[50%] md:border-l"
             >
               <FXChain onClose={closeFXChain} />
             </aside>
