@@ -54,10 +54,6 @@ export function StorageProvider({ children }) {
     persist(next);
   }
 
-  function loadProject(id) {
-    return savedProjects.find(p => p.id === id)?.data ?? null;
-  }
-
   function deleteProject(id) {
     const next = savedProjects.filter(p => p.id !== id);
 
@@ -81,7 +77,6 @@ export function StorageProvider({ children }) {
     setCurrentProjectId,
     createProject,
     saveProject,
-    loadProject,
     deleteProject,
     deleteAllProject
   };

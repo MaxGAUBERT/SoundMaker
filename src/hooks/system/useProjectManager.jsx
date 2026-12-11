@@ -46,20 +46,6 @@ export default function useProjectManager() {
     }
   };
 
-  /*
-  const load = (id) => {
-
-    const data = storage.loadProject(id);
-
-    if (!data) return;
-
-    useChannelStore.getState().setState(data.channels);
-    transport.setState(data.transport);
-
-    storage.setCurrentProjectId(id);
-  };
-  */
-
   const newProject = () => {
     transport.reset();
     useChannelStore.getState().reset();

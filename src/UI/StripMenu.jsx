@@ -5,7 +5,7 @@ const MENU = [
   {
     id: "file",
     label: "File",
-    items: ["New Project", "Load Project", "Save", "Import", "Export", "Settings", "Exit"],
+    items: ["New Project", "Save", "Import", "Export", "Settings", "Exit"],
   },
   {
     id: "edit",
@@ -16,6 +16,16 @@ const MENU = [
     id: "view",
     label: "View",
     items: ["FXChain", "PianoRoll"],
+  },
+  {
+    id: "tools",
+    label: "Tools",
+    items: ["Perform mode"],
+  },
+  {
+    id: "about",
+    label: "About",
+    items: ["About SoundMaker"],
   }
 ];
 
