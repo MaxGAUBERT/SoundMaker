@@ -90,15 +90,14 @@ export function MenuActionsProvider({ children }) {
         />
       )}
 
-      {/* Settings */}
       {showModal.Settings && (
-        <Settings 
-          open={() => open("Settings")}
-          onClose={() => close("Settings")}
-          initialTab
-          title="Settings"
-        />
-      )}
+      <Settings
+        open={showModal.Settings}
+        onClose={() => close("Settings")}
+        initialTab="general"
+        title="Settings"
+      />
+    )}
   
       {showModal.Export && (
         <ExportProjectModal

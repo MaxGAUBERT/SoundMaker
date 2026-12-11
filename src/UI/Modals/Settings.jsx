@@ -47,15 +47,14 @@ function Settings({
     content: (
       <div className="flex flex-col gap-4">
        <select
-          value={theme}
           onChange={(e) => setTheme(e.target.value)}
-          aria-label="Thème"
+          aria-label="Theme"
           className="border rounded p-1"
           style={{ backgroundColor: themeStyles.panel, color: themeStyles.text }}
         >
-          <option value="light">Clair</option>
-          <option value="dark">Sombre</option>
-          <option value="system">Système</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+          <option value="system">System</option>
           <option value="neon">Neon</option>
           <option value="studio">Studio</option>
           <option value="forest">Forest</option>
