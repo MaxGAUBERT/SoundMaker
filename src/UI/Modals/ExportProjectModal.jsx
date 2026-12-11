@@ -27,6 +27,7 @@ const ExportProjectModal = ({ onClose, onExport, projectName: initialName = "" }
     await onExport(name);
     onClose();
   } catch (error) {
+    console.error(error);
     setError(error instanceof Error ? error.message : "Export failed.");
   } finally {
     setIsExporting(false);

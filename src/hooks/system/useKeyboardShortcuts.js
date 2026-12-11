@@ -20,7 +20,7 @@ export function useKeyboardShortcuts() {
 
       const key = event.key.toLowerCase();
 
-      if (shiftKey && !altKey && !ctrlKey && !metaKey && (key === "p" || key === "f")) {
+      if ((key === "p" || key === "f")) {
         event.preventDefault();
         if (!event.repeat) executeAction(key === "p" ? "PianoRoll" : "FXChain");
         return;

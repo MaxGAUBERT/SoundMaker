@@ -1,6 +1,6 @@
 import { DEFAULT_CHANNELS } from "../../hooks/Samples/useSamples";
 import { channelKey } from "../../features/FXChain/fxSettings";
-import { createGrid, makeInitialChannels } from "./initialState";
+import { createGrid, makeInitialChannels, PATTERN_WIDTH } from "./initialState";
 
 export const createChannelActions = (set, get) => ({
   getCurrentPattern: () => get().patterns.find(p => p.id === get().currentPatternID),
@@ -10,6 +10,7 @@ export const createChannelActions = (set, get) => ({
   getCurrentChannelUrl: () => get().getCurrentChannel()?.sampleUrl,
 
   getCurrentChannelName: () => get().getCurrentChannel()?.name,
+
 
   getDuration: () => get().getCurrentChannel()?.duration,
 
@@ -76,33 +77,42 @@ export const createChannelActions = (set, get) => ({
         ...p,
         ch: p.ch.map(ch => ch.id !== channelId ? ch : {
           ...ch,
-          grid: ch.grid.map((value, i) => i >= 0 && i < 16 ? false : value),
+          grid: ch.grid.map(() => false),
         }),
       }),
     });
   },
 
   fillSteps: (patternId, channelId, startIndex, n, value = true) => {
+    if (!Number.isInteger(startIndex) || startIndex < 0) return;
+
+    const repeat = typeof n === "string";
+    const amount = repeat ? Number(/^1\/([1-9]\d*)$/.exec(n)?.[1]) : n;
+    if (!Number.isSafeInteger(amount) || amount < 1) return;
+
     const { patterns } = get();
+    const pattern = patterns.find(p => p.id === patternId);
+    const channel = pattern?.ch.find(ch => ch.id === channelId);
+    if (!channel || startIndex >= channel.grid.length) return;
+
+    const grid = channel.grid.map((cell, index) => {
+        const offset = index - startIndex;
+        if (offset < 0) return cell;
+
+        const shouldFill = repeat
+            ? offset % amount === 0
+            : offset < amount;
+
+        return shouldFill ? value : false;
+    });
+
+    if (grid.every((cell, index) => cell === channel.grid[index])) return;
 
     get()._mutate({
-      patterns: patterns.map(p => p.id !== patternId ? p : {
-        ...p,
-        ch: p.ch.map(ch => ch.id !== channelId ? ch : {
-          ...ch,
-          grid: ch.grid.map((_, i) => {
-            if (typeof n === "number") {
-              return i >= startIndex && i < startIndex + n ? value : null;
-            }
-            if (typeof n === "string") {
-              const step = parseInt(n.split("/")[1], 10);
-              return !isNaN(step) && i >= startIndex && (i - startIndex) % step === 0
-                ? value
-                : null;
-            }
-          }),
+        patterns: patterns.map(p => p.id !== patternId ? p : {
+            ...p,
+            ch: p.ch.map(ch => ch.id === channelId ? { ...ch, grid } : ch),
         }),
-      }),
     });
   },
 
@@ -114,7 +124,6 @@ export const createChannelActions = (set, get) => ({
     const source = getCurrentPattern()?.ch ?? patterns[0]?.ch ?? makeInitialChannels(width);
     const channels = new Map(source.map(channel => [channel.id, channel]));
 
-    // Récupère aussi les canaux qui manquent dans certains anciens patterns.
     for (const pattern of patterns) {
       for (const channel of pattern.ch) {
         if (!channels.has(channel.id)) channels.set(channel.id, channel);
