@@ -22,16 +22,19 @@ export const createChannelActions = (set, get) => ({
     const { patterns } = get();
 
     get()._mutate({
-      currentPatternID: patternId,
-      patterns: patterns.map(p => p.id !== patternId ? p : {
-        ...p,
-        ch: p.ch.map(ch => ch.id !== channelId ? ch : {
-          ...ch,
-          grid: ch.grid.map((value, i) => i === cellIndex ? !value : value),
+        patterns: patterns.map(p => p.id !== patternId ? p : {
+            ...p,
+            ch: p.ch.map(ch => ch.id !== channelId ? ch : {
+                ...ch,
+                grid: ch.grid.map((value, i) =>
+                    i === cellIndex ? !value : value
+                ),
+            }),
         }),
-      }),
     });
-  },
+
+    get().setCurrentPatternID(patternId);
+},
 
   updateDuration: (patternId, channelId, newValue) => {
     const { patterns } = get();
@@ -139,6 +142,8 @@ export const createChannelActions = (set, get) => ({
     get()._mutate({
       patterns: [...patterns, { id: newId, name: `P${newId}`, steps: width, ch }],
     });
+
+    set({ currentPatternID: newId, selectedPatternId: newId });
   },
 
   handleClonePattern: () => {

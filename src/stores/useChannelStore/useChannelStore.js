@@ -49,25 +49,27 @@ export const useChannelStore = create((set, get) => ({
   },
   */
   _applySnapshot: snapshot => {
-      if (!snapshot) return;
+    if (!snapshot) return;
 
-      const next = Object.hasOwn(snapshot, "fxTracks")
-          ? { ...snapshot, fxTracks: readFXTracks(snapshot.fxTracks) }
-          : snapshot;
+    const next = Object.hasOwn(snapshot, "fxTracks")
+        ? { ...snapshot, fxTracks: readFXTracks(snapshot.fxTracks) }
+        : snapshot;
 
-      set(state => {
-          const patterns = next.patterns ?? state.patterns;
-          const selectedPatternId = patterns.some(
-              pattern => pattern.id === state.selectedPatternId
-          ) ? state.selectedPatternId : null;
+    set(state => {
+        const patterns = next.patterns ?? state.patterns;
 
-          return {
-              ...next,
-              selectedPatternId,
-              multiDrawing: state.multiDrawing,
-              numberOfClipsToPlace: state.numberOfClipsToPlace,
-          };
-      });
+        return {
+            ...next,
+            currentPatternID: patterns.some(p => p.id === state.currentPatternID)
+                ? state.currentPatternID
+                : patterns.at(-1)?.id ?? null,
+            selectedPatternId: patterns.some(p => p.id === state.selectedPatternId)
+                ? state.selectedPatternId
+                : null,
+            multiDrawing: state.multiDrawing,
+            numberOfClipsToPlace: state.numberOfClipsToPlace,
+        };
+    });
   },
   _mutate: next => {
     const { _commit } = get();
