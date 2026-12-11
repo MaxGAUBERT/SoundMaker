@@ -137,19 +137,25 @@ const TrackRow = memo(({
 }) => (
   <div className="flex hover:bg-gray-800/50">
     <TrackLabel track={track} colorsComponent={colorsComponent} renameTracks={renameTracks} />
-    {track.grid.map((cellPatternId, cIdx) => (
-      <PlaylistCell
-        key={`${track.id}-${cIdx}`}
-        cellPatternId={cellPatternId}
-        cIdx={cIdx}
-        rIdx={rIdx}
-        patternName={patternMap[cellPatternId]?.name ?? null}
-        isSelected={cellPatternId === currentPatternID}
-        placePattern={placePattern}
-        clearCell={clearCell}
-        openPatternInEditor={openPatternInEditor}
-      />
-    ))}
+    {track.grid.map((clip, cIdx) => {
+  const pattern = patternMap[clip?.patternId];
+  const clipName = typeof clip?.name === "string" ? clip.name.trim() : "";
+  const patternName = typeof pattern?.name === "string" ? pattern.name.trim() : "";
+
+  return (
+    <PlaylistCell
+      key={`${track.id}-${cIdx}`}
+      cellPatternId={clip?.patternId}
+      cIdx={cIdx}
+      rIdx={rIdx}
+      patternName={clip ? clipName || patternName || `P${clip.patternId}` : null}
+      isSelected={clip?.patternId === currentPatternID}
+      placePattern={placePattern}
+      clearCell={clearCell}
+      openPatternInEditor={openPatternInEditor}
+    />
+  );
+})}
   </div>
 ));
 
@@ -160,7 +166,7 @@ const Playlist = memo(() => {
   const pCols = useChannelStore(s => s.pCols);
   const pRows = useChannelStore(s => s.pRows);
   const playlistTracks = useChannelStore(s => s.playlistTracks);
-  const getTrackGrid = useChannelStore(s => s.getTrackGrid);
+  const getTrackClips = useChannelStore(s => s.getTrackClips);
   const currentPatternID = useChannelStore(s => s.currentPatternID);
   const selectedPatternId = useChannelStore(s => s.selectedPatternId);
   const clips = useChannelStore(s => s.clips);
@@ -199,15 +205,15 @@ const Playlist = memo(() => {
 
   const { colorsComponent } = useGlobalColorContext();
   const { currentStep, isPlaying } = useTransport();
+  
+  const tracksWithGrid = useMemo(
+  () => playlistTracks.map(track => ({ ...track, grid: getTrackClips(track.id) })),
+  [playlistTracks, getTrackClips, clips, pCols]
+  );
 
   const openPatternInEditor = useCallback(
     patternId => setCurrentPatternID(patternId),
     [setCurrentPatternID]
-  );
-
-  const tracksWithGrid = useMemo(
-    () => playlistTracks.map(track => ({ ...track, grid: getTrackGrid(track.id) })),
-    [playlistTracks, getTrackGrid, clips, pCols]
   );
 
   const changeCapturePlacement = useCallback(active => {

@@ -1,16 +1,23 @@
 import { channelKey, MASTER, readTrackSettings } from "../../features/FXChain/fxSettings";
-import { buildInitialState, buildPlaylistTracks, PATTERN_WIDTH, PLAYLIST_COLS, PLAYLIST_ROWS } from "./initialState";
+import {
+  buildInitialState,
+  buildPlaylistTracks,
+  PATTERN_WIDTH,
+  PLAYLIST_COLS,
+  PLAYLIST_ROWS,
+} from "./initialState";
 
 export const createProjectActions = (set, get) => ({
   getState: () => {
     const {
-      width, currentPatternID, patterns, clips, pCols, pRows,
+      width, currentPatternID, currentChannelID, patterns, clips, pCols, pRows,
       playlistTracks, selectedPatternId, fxTracks,
     } = get();
 
     return {
       width,
       currentPatternID,
+      currentChannelID,
       selectedPatternId,
       fxTracks: Object.fromEntries(
         Object.entries(fxTracks).map(([key, track]) => [key, readTrackSettings(track)])
@@ -20,6 +27,7 @@ export const createProjectActions = (set, get) => ({
       patterns: patterns.map(pattern => ({
         id: pattern.id,
         name: pattern.name,
+        steps: pattern.steps,
         channels: pattern.ch.map(ch => ({
           id: ch.id,
           name: ch.name,
@@ -31,7 +39,7 @@ export const createProjectActions = (set, get) => ({
           muted: ch.muted,
         })),
       })),
-      clips: [...clips],
+      clips: clips.map(clip => ({ ...clip })),
       playlistTracks: playlistTracks.map(track => ({ id: track.id, name: track.name })),
     };
   },
@@ -58,11 +66,12 @@ export const createProjectActions = (set, get) => ({
       fxTracks,
       width: data.width ?? PATTERN_WIDTH,
       currentPatternID: data.currentPatternID ?? 1,
+      currentChannelID: data.currentChannelID ?? 0,
       selectedPatternId: data.selectedPatternId ?? null,
       patterns: (data.patterns ?? []).map(pattern => ({
         id: pattern.id,
         name: pattern.name,
-        steps: pattern.channels?.[0]?.grid?.length ?? PATTERN_WIDTH,
+        steps: pattern.steps ?? pattern.channels?.[0]?.grid?.length ?? PATTERN_WIDTH,
         ch: pattern.channels.map(ch => ({
           id: ch.id,
           name: ch.name,

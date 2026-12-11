@@ -1,18 +1,23 @@
 import { buildPlaylistTracks } from "./initialState";
 
 export const createPlaylistActions = (set, get) => ({
-  getTrackGrid: row => {
+  getTrackGrid: row =>
+  get().getTrackClips(row).map(clip => clip?.patternId ?? null),
+
+  getTrackClips: row => {
     const { clips, pCols } = get();
     const grid = Array(pCols).fill(null);
 
-    clips.filter(clip => clip.track === row).forEach(clip => {
-      for (let i = 0; i < clip.length; i++) {
-        if (clip.start + i < pCols) grid[clip.start + i] = clip.patternId;
-      }
-    });
+    for (const clip of clips) {
+      if (clip.track !== row) continue;
+      const start = Math.max(0, clip.start);
+      const end = Math.min(pCols, clip.start + clip.length);
+      for (let col = start; col < end; col++) grid[col] = clip;
+    }
 
     return grid;
   },
+ 
 
   // Navigation et outils de placement
 
@@ -94,71 +99,78 @@ export const createPlaylistActions = (set, get) => ({
   // Pattern Picker
 
   handleCaptureClips: () => {
-    const { clips, isSelecting, startSelection, selectionEnd } = get();
-    const hasSelection = isSelecting && startSelection !== null && selectionEnd !== null;
+      const { clips, isSelecting, startSelection, selectionEnd } = get();
+      const hasSelection =
+          isSelecting && startSelection !== null && selectionEnd !== null;
 
-    const selection = hasSelection
-      ? clips.filter(clip =>
-          clip.start <= selectionEnd && clip.start + clip.length > startSelection
-        )
-      : clips;
+      const selection = hasSelection
+          ? clips.filter(clip =>
+              clip.start <= selectionEnd &&
+              clip.start + clip.length > startSelection
+          )
+          : clips;
 
-    if (selection.length === 0) return false;
+      if (selection.length === 0) return false;
 
-    const originTrack = Math.min(...selection.map(clip => clip.track));
-    const originColumn = Math.min(...selection.map(clip => clip.start));
+      const originTrack = Math.min(...selection.map(clip => clip.track));
+      const originColumn = Math.min(...selection.map(clip => clip.start));
 
-    set({
-      capturedClips: selection.map(({ patternId, track, start, length }) => ({
-        patternId,
-        trackOffset: track - originTrack,
-        columnOffset: start - originColumn,
-        length,
-      })),
-    });
+      set({
+          capturedClips: selection.map(({ patternId, track, start, length, name }) => ({
+              patternId,
+              trackOffset: track - originTrack,
+              columnOffset: start - originColumn,
+              length,
+              ...(typeof name === "string" ? { name } : {}),
+          })),
+      });
 
-    return true;
+      return true;
   },
 
   placeCapturedClips: (track, colIdx) => {
-    const { capturedClips, clips, patterns, pRows, pCols } = get();
+      const { capturedClips, clips, patterns, pRows, pCols } = get();
 
-    if (!capturedClips?.length || !Number.isInteger(track) || !Number.isInteger(colIdx)) {
-      return false;
-    }
+      if (!capturedClips?.length || !Number.isInteger(track) || !Number.isInteger(colIdx)) {
+          return false;
+      }
 
-    const placement = capturedClips.map(({ patternId, trackOffset, columnOffset, length }) => ({
-      patternId,
-      track: track + trackOffset,
-      start: colIdx + columnOffset,
-      length,
-    }));
+      const placement = capturedClips.map(({
+          patternId, trackOffset, columnOffset, length, name,
+      }) => ({
+          patternId,
+          track: track + trackOffset,
+          start: colIdx + columnOffset,
+          length,
+          ...(typeof name === "string" ? { name } : {}),
+      }));
 
-    const patternIds = new Set(patterns.map(pattern => pattern.id));
-    const blocked = placement.some(clip =>
-      clip.track < 0 ||
-      clip.track >= pRows ||
-      clip.start < 0 ||
-      clip.start + clip.length > pCols ||
-      !patternIds.has(clip.patternId) ||
-      clips.some(existing =>
-        existing.track === clip.track &&
-        existing.start < clip.start + clip.length &&
-        clip.start < existing.start + existing.length
-      )
-    );
-    if (blocked) return false;
+      const patternIds = new Set(patterns.map(pattern => pattern.id));
+      const blocked = placement.some(clip =>
+          clip.track < 0 ||
+          clip.track >= pRows ||
+          clip.start < 0 ||
+          clip.start + clip.length > pCols ||
+          !patternIds.has(clip.patternId) ||
+          clips.some(existing =>
+              existing.track === clip.track &&
+              existing.start < clip.start + clip.length &&
+              clip.start < existing.start + existing.length
+          )
+      );
 
-    let nextId = Date.now();
-    for (const clip of clips) {
-      if (Number.isSafeInteger(clip.id)) nextId = Math.max(nextId, clip.id + 1);
-    }
+      if (blocked) return false;
 
-    get()._mutate({
-      clips: [...clips, ...placement.map(clip => ({ ...clip, id: nextId++ }))],
-    });
+      let nextId = Date.now();
+      for (const clip of clips) {
+          if (Number.isSafeInteger(clip.id)) nextId = Math.max(nextId, clip.id + 1);
+      }
 
-    return true;
+      get()._mutate({
+          clips: [...clips, ...placement.map(clip => ({ ...clip, id: nextId++ }))],
+      });
+
+      return true;
   },
 
   // Dimensions

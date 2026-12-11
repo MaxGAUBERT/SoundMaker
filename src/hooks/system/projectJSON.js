@@ -29,6 +29,30 @@ async function encodeSample(url) {
 }
 
 export async function exportProjectFile(project) {
+  const name = (project.meta?.name ?? "")
+    .trim()
+    .replace(/[<>:"/\\|?*]/g, "-")
+    .replace(/\.json$/i, "")
+    .replace(/[. ]+$/, "");
+
+  const filename = `${name || "sound-maker"}.json`;
+
+  let fileHandle;
+  if (typeof window.showSaveFilePicker === "function") {
+    try {
+      fileHandle = await window.showSaveFilePicker({
+        suggestedName: filename,
+        types: [{
+          description: "Projet Sound Maker",
+          accept: { "application/json": [".json"] },
+        }],
+      });
+    } catch (error) {
+      if (error?.name === "AbortError") return false;
+      throw error;
+    }
+  }
+
   const byUrl = new Map();
 
   const channels = mapSamples(project.channels, url => {
@@ -55,20 +79,32 @@ export async function exportProjectFile(project) {
     samples,
   });
 
-  const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
+  const blob = new Blob([json], { type: "application/json" });
+
+  if (fileHandle) {
+    const writable = await fileHandle.createWritable();
+
+    try {
+      await writable.write(blob);
+      await writable.close();
+    } catch (error) {
+      await writable.abort().catch(() => {});
+      throw error;
+    }
+
+    return true;
+  }
+
+  const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  const name = (project.meta?.name ?? "")
-  .replace(/[<>:"/\\|?*]/g, "-")
-  .replace(/\.json$/i, "")
-  .trim();
-
-  link.download = `${name || "sound-maker"}.json`;
+  link.download = filename;
   document.body.append(link);
   link.click();
   link.remove();
 
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return true;
 }
 
 export async function importProjectFile(file) {
