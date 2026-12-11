@@ -22,11 +22,6 @@ const MENU = [
     label: "Tools",
     items: ["Perform mode"],
   },
-  {
-    id: "about",
-    label: "About",
-    items: ["About SoundMaker"],
-  }
 ];
 
 const StripMenu = React.memo(() =>{
