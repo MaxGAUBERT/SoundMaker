@@ -5,9 +5,11 @@ import { useGlobalColorContext } from "../Contexts/UI/GlobalColorContext";
 import { IoAddCircle, IoAddOutline } from "react-icons/io5";
 import { MdClearAll, MdDelete } from "react-icons/md";
 import { BsBarChartSteps } from "react-icons/bs";
-import { FaClone, FaFill } from "react-icons/fa";
+import { FaClone, FaFileAudio, FaFill, FaVolumeMute, FaVolumeUp } from "react-icons/fa";
 import { getFXSlots, MAX_INSERT_SLOT } from "./FXChain/fxSettings";
 import { BiRename } from "react-icons/bi";
+
+const iconButtonClass = "inline-grid size-7 shrink-0 place-items-center rounded! p-0! text-sm! hover:bg-gray-700 hover:text-white disabled:opacity-30";
 
 const Cell = memo(({ value, index, currentStep, isPlaying, onToggle, onFill, onClear }) => {
   const state = useTransport();
@@ -20,10 +22,10 @@ const Cell = memo(({ value, index, currentStep, isPlaying, onToggle, onFill, onC
       }}
       onContextMenu={(e) => { e.preventDefault(); onClear(); }}
       className={`
-        w-5 h-8 cursor-pointer transition-all
+        h-6 cursor-pointer rounded-sm transition-colors
         ${index === currentStep && isPlaying && state.mode === "pattern" ? 'ring-2 ring-green-500' : ''}
         ${index === currentStep && !isPlaying ? 'ring-2 ring-red-500'   : ''}
-        ${index % 4 === 0 ? 'ml-1' : ''}
+        ${index > 0 && index % 4 === 0 ? 'ml-0.5' : ''}
         ${value
           ? "bg-green-500 hover:bg-green-400 shadow-md shadow-green-500/25"
           : "bg-gray-700 hover:bg-gray-600 border border-gray-600"
@@ -34,7 +36,7 @@ const Cell = memo(({ value, index, currentStep, isPlaying, onToggle, onFill, onC
 });
 
 
-const ChannelRow = memo(({ ch, index, currentPatternID, currentStep, isPlaying,
+const ChannelRow = memo(({ ch, index, currentPatternID, currentStep, isPlaying, gridColumns,
   colorsComponent, canDelete, isDragging, dragOverIndex, dragIndexRef,
   toggleCell, fillSteps, clearCell, renameChannel, loadSample, deleteChannel, 
   moveChannel, setDragOverIndex, setIsDragging, updateDuration, updateMute, clearSteps, fxSlot, updateFXSlot
@@ -91,8 +93,8 @@ const ChannelRow = memo(({ ch, index, currentPatternID, currentStep, isPlaying,
       onDragEnd={() => { dragIndexRef.current = null; setDragOverIndex(null); setIsDragging(false); }}
       onDrop={handleDrop}
       className={`
-        flex gap-1 mb-2 rounded transition-all
-        ${isDragging && dragOverIndex === index ? 'border-2 border-blue-400 bg-blue-900/30' : 'border-2 border-transparent'}
+        flex items-center gap-1 rounded border transition-colors
+        ${isDragging && dragOverIndex === index ? 'border-blue-400 bg-blue-900/30' : 'border-transparent'}
         ${dragIndexRef.current === index ? 'opacity-50' : 'opacity-100'}
       `}
     >
@@ -104,7 +106,7 @@ const ChannelRow = memo(({ ch, index, currentPatternID, currentStep, isPlaying,
           onKeyDown={(e) => { if (e.key === 'Enter') confirmRename(); if (e.key === 'Escape') cancelRename(); }}
           autoFocus
           style={{ color: colorsComponent.Text, backgroundColor: colorsComponent.Background }}
-          className="w-24 text-sm sticky left-0 z-10 px-2 py-1 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+          className="h-7 w-24 shrink-0 rounded px-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
         />
         
       ) : (
@@ -116,29 +118,40 @@ const ChannelRow = memo(({ ch, index, currentPatternID, currentStep, isPlaying,
           }}
           onMouseUp={(e) => e.stopPropagation()}
           style={{ color: colorsComponent.Text, backgroundColor: colorsComponent.Background }}
-          className="w-24 text-sm sticky left-0 z-10 flex items-center px-2 cursor-pointer hover:bg-gray-700 rounded transition-colors"
-          title="Double-click to rename"
+          className="h-7 w-24 shrink-0 cursor-pointer truncate rounded px-1.5 text-xs leading-7"
+          title={ch.name + " · Double-click to rename"}
         >
           {ch.name}
         </span>
       )}
 
-      <input
-        type="file" accept="audio/*" title="Load Sample"
-        onChange={(e) => loadSample(e, currentPatternID, ch.id)}
-        style={{ color: colorsComponent.Text, backgroundColor: colorsComponent.Background }}
-        className="text-xs file:mr-2 file:py-1 file:px-2 file:rounded file:border-1 file:text-xs file:bg-gray-700 file:text-white hover:file:bg-gray-600"
-      />
+      <label className={iconButtonClass + " cursor-pointer focus-within:ring-2 focus-within:ring-blue-500"} title="Load sample">
+        <FaFileAudio aria-hidden="true" />
+        <input
+          type="file"
+          accept="audio/*"
+          aria-label={`Load sample for ${ch.name}`}
+          onChange={(e) => loadSample(e, currentPatternID, ch.id)}
+          className="sr-only"
+        />
+      </label>
 
-      <div>
-         <input type="checkbox" title="toggle mute" checked={ch.muted} 
-       onChange={(e) => updateMute(currentPatternID, ch.id, e.target.checked)} 
-       />
-      <span className="text-[9px] leading-none mt-0.5"> {ch.muted ? "muted" : "unmuted"} </span>
-      </div>
+      <button
+        type="button"
+        aria-label={`Mute ${ch.name}`}
+        aria-pressed={ch.muted}
+        title={ch.muted ? "Unmute channel" : "Mute channel"}
+        onClick={() => updateMute(currentPatternID, ch.id, !ch.muted)}
+        className={iconButtonClass + (ch.muted ? " text-red-400" : "")}
+      >
+        {ch.muted ? <FaVolumeMute /> : <FaVolumeUp />}
+      </button>
 
       <select
         value={duration}
+        aria-label="Note duration"
+        title="Note duration"
+        className="h-7 w-12 shrink-0 rounded bg-gray-800 px-1 text-xs text-white"
         onChange={(e) => {
           const v = e.target.value;
           updateDuration(currentPatternID, ch.id, v);
@@ -167,19 +180,20 @@ const ChannelRow = memo(({ ch, index, currentPatternID, currentStep, isPlaying,
           if (event.key === "Enter" || event.key === "Escape") event.currentTarget.blur();
         }}
         style={{ color: colorsComponent.Text, backgroundColor: colorsComponent.Background }}
-        className="w-16 shrink-0 rounded px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-red-500"
+        className="h-7 w-12 shrink-0 rounded px-1 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-red-500"
       />
-    
-    <div className="flex flex-col gap-1">
-      <div className="flex items-center gap-1">
+
+      <div className="flex shrink-0 items-center gap-0.5">
         <select
           value={fillValue}
+          aria-label="Fill interval"
+          title="Fill interval"
           onChange={(e) => {
             const v = e.target.value;
             setFillValue(isNaN(Number(v)) ? v : Number(v));
           }}
           style={{ color: colorsComponent.Text, backgroundColor: colorsComponent.Background }}
-          className="text-xs rounded px-1 py-0.5"
+          className="h-7 w-12 rounded px-1 text-xs"
         >
           {[4, 8, 12, 16, 32, 64, "1/2", "1/4", "1/8"].map(n =>
             <option key={n} value={n}>{n}</option>
@@ -188,36 +202,36 @@ const ChannelRow = memo(({ ch, index, currentPatternID, currentStep, isPlaying,
 
         <button
           onClick={() => fillSteps(currentPatternID, ch.id, 0, fillValue, true)}
-          className="flex flex-col items-center text-gray-300 hover:text-white transition-colors"
+          type="button"
+          className={iconButtonClass}
           title={`Fill every ${fillValue} steps`}
         >
           <FaFill className="text-sm" />
-          <span className="text-[9px] leading-none mt-0.5">Fill</span>
         </button>
 
         <button
           onClick={() => clearSteps(currentPatternID, ch.id)}
-          className="flex flex-col items-center text-gray-300 hover:text-white transition-colors"
+          type="button"
+          className={iconButtonClass}
           title="Clear all steps"
         >
           <MdClearAll className="text-sm" />
-          <span className="text-[9px] leading-none mt-0.5">Clear</span>
         </button>
 
         <button
           disabled={!canDelete}
           title={canDelete ? "Delete channel" : "Minimum 2 channels required"}
           onClick={() => deleteChannel(ch.id)}
-          className="flex flex-col items-center text-gray-300 hover:text-red-500 transition-colors disabled:opacity-30"
+          type="button"
+          aria-label="Delete channel"
+          className={iconButtonClass + " hover:text-red-400"}
         >
           <MdDelete className="text-sm" />
-          <span className="text-[9px] leading-none mt-0.5">Del</span>
         </button>
       </div>
-    </div>
 
       {/* Cellules */}
-      <div className="flex gap-1">
+      <div className="grid flex-1 gap-0.5 px-0.5" style={{ gridTemplateColumns: gridColumns }}>
         {ch.grid.map((cell, i) => (
           <Cell
             key={i}
@@ -226,7 +240,7 @@ const ChannelRow = memo(({ ch, index, currentPatternID, currentStep, isPlaying,
             currentStep={currentStep}
             isPlaying={isPlaying}
             onToggle={() => toggleCell(currentPatternID, ch.id, i)}
-            fillSteps={() => fillSteps(currentPatternID, ch.id, i, fillValue, true)}
+            onFill={() => fillSteps(currentPatternID, ch.id, i, fillValue, true)}
             onClear={() => clearCell(currentPatternID, ch.id, i)}
           />
         ))}
@@ -270,13 +284,15 @@ export default function ChannelRack() {
   const [isDragging, setIsDragging]       = useState(false);
 
   const canDelete = currentPattern?.ch.length > 1;
+  const stepCount = currentPattern?.ch.reduce((count, channel) => Math.max(count, channel.grid.length), 1) ?? 1;
+  const gridColumns = "repeat(" + stepCount + ", minmax(1rem, 1fr))";
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full min-h-0 flex-col">
       {/* Header fixe */}
-      <div style={{ backgroundColor: colorsComponent.Background, borderColor: colorsComponent.Border }} className="p-3 border-b flex-shrink-0">
-        <div className="flex items-center gap-4 mb-3">
-          <h2 style={{ color: colorsComponent.Text }} className="font-semibold text-lg">Channel Rack</h2>
+      <div style={{ backgroundColor: colorsComponent.Background, borderColor: colorsComponent.Border }} className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b px-2 py-1">
+        <div className="flex min-w-0 flex-wrap items-center gap-1">
+          <h2 style={{ color: colorsComponent.Text }} className="mr-1 text-sm font-semibold">Channel Rack</h2>
 
           <select
             value={currentPatternID}
@@ -285,16 +301,17 @@ export default function ChannelRack() {
             }}
             onMouseUp={e => e.stopPropagation()} 
             style={{ backgroundColor: colorsComponent.Background, color: colorsComponent.Text }}
-            className="px-3 py-1 rounded text-sm focus:outline-none focus:ring-2 focus:bg-gray-800 focus:ring-blue-500"
+            aria-label="Current pattern"
+            className="h-7 min-w-0 max-w-36 rounded px-1 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
           >
             {patterns.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
 
-          <button onClick={handleAddPattern} title="Add patterns" style={{color: colorsComponent.Button}} className="hover:bg-gray-700 px-3 py-1 rounded text-sm transition-colors">
+          <button onClick={handleAddPattern} title="Add patterns" style={{color: colorsComponent.Button}} className={iconButtonClass}>
             <IoAddOutline />
           </button>
 
-          <button onClick={handleClonePattern} title="Clone pattern" style={{color: colorsComponent.Button}} className=" hover:bg-gray-700 px-3 py-1 rounded text-sm transition-colors">
+          <button onClick={handleClonePattern} title="Clone pattern" style={{color: colorsComponent.Button}} className={iconButtonClass}>
             <FaClone />
           </button>
 
@@ -304,6 +321,7 @@ export default function ChannelRack() {
                 key={currentPattern.id}
                 type="text"
                 aria-label="Pattern name"
+                className="h-7 w-28 rounded px-1 text-xs"
                 defaultValue={currentPattern.name ?? ""}
                 autoFocus
                 onBlur={(e) => {
@@ -326,71 +344,65 @@ export default function ChannelRack() {
                 }}
               />
             ) : (
-              <button type="button" title="Rename ..." onClick={() => setShowRename(true)}>
+              <button type="button" title="Rename pattern" className={iconButtonClass} onClick={() => setShowRename(true)}>
                 <BiRename />
               </button>
             )
           )}
 
-          <button onClick={() => deletePattern(currentPatternID)} title="Delete pattern" style={{color: colorsComponent.Button}} className=" hover:bg-gray-700 px-3 py-1 rounded text-sm transition-colors">
+          <button onClick={() => deletePattern(currentPatternID)} title="Delete pattern" style={{color: colorsComponent.Button}} className={iconButtonClass}>
             <MdDelete />
           </button>
 
         </div>
 
-        <div className="flex items-center gap-3">
-          <input type="range" min={16} max={128} value={width} onChange={e => setWidth(Number(e.target.value))} className="flex-1" />
-          <span style={{ color: colorsComponent.Text }} className="text-sm font-mono w-12">
+        <div className="flex min-w-32 flex-1 items-center gap-1.5">
+          <input type="range" min={16} max={128} value={width} onChange={e => setWidth(Number(e.target.value))} aria-label="Pattern length in steps" className="min-w-0 flex-1" />
+          <span style={{ color: colorsComponent.Text }} className="flex min-w-11 items-center justify-end gap-1 font-mono text-xs">
             <BsBarChartSteps title="step length" />{width}
           </span>
         </div>
+        {currentPattern && (
+          <button type="button" onClick={handleAddChannel} title="Add channel" className={iconButtonClass}>
+            <IoAddCircle />
+          </button>
+        )}
       </div>
 
       {/* Contenu scrollable */}
-      <div className="min-h-0 flex-1 overflow-y-auto p-2">
+      <div className="min-h-0 flex-1 overflow-auto p-1">
         {currentPattern && (
-          <div>
-            <div className="overflow-x-auto">
-              <div className="inline-block min-w-full">
-                {currentPattern.ch.map((ch, index) => (
-                  <ChannelRow
-                    key={ch.id}
-                    ch={ch}
-                    index={index}
-                    currentPatternID={currentPatternID}
-                    currentStep={currentStep}
-                    isPlaying={isPlaying}
-                    colorsComponent={colorsComponent}
-                    canDelete={canDelete}
-                    isDragging={isDragging}
-                    dragOverIndex={dragOverIndex}
-                    dragIndexRef={dragIndexRef}
-                    toggleCell={toggleCell}
-                    fillSteps={fillSteps}
-                    clearCell={clearCell}
-                    renameChannel={renameChannel}
-                    loadSample={loadSample}
-                    deleteChannel={deleteChannel}
-                    moveChannel={moveChannel}
-                    setDragOverIndex={setDragOverIndex}
-                    setIsDragging={setIsDragging}
-                    updateDuration={updateDuration}
-                    updateMute={updateMute}
-                    clearSteps={clearSteps}
-                    fxSlot={fxSlots.get(ch.id)}
-                    updateFXSlot={updateFXSlot}
-                  />
-                ))}
-              </div>
-            </div>
-
-            <button
-              onClick={handleAddChannel}
-              style={{ color: colorsComponent.Text, backgroundColor: colorsComponent.Background }}
-              className=" hover:bg-gray-400 rounded text-sm transition-colors w-13.5"
-            >
-              <IoAddCircle title="Add channels" />
-            </button>
+          <div className="grid w-max min-w-full gap-0.5">
+            {currentPattern.ch.map((ch, index) => (
+              <ChannelRow
+                key={ch.id}
+                ch={ch}
+                index={index}
+                currentPatternID={currentPatternID}
+                currentStep={currentStep}
+                gridColumns={gridColumns}
+                isPlaying={isPlaying}
+                colorsComponent={colorsComponent}
+                canDelete={canDelete}
+                isDragging={isDragging}
+                dragOverIndex={dragOverIndex}
+                dragIndexRef={dragIndexRef}
+                toggleCell={toggleCell}
+                fillSteps={fillSteps}
+                clearCell={clearCell}
+                renameChannel={renameChannel}
+                loadSample={loadSample}
+                deleteChannel={deleteChannel}
+                moveChannel={moveChannel}
+                setDragOverIndex={setDragOverIndex}
+                setIsDragging={setIsDragging}
+                updateDuration={updateDuration}
+                updateMute={updateMute}
+                clearSteps={clearSteps}
+                fxSlot={fxSlots.get(ch.id)}
+                updateFXSlot={updateFXSlot}
+              />
+            ))}
           </div>
         )}
       </div>

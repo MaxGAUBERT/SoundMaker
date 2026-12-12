@@ -5,19 +5,18 @@ import { RxWidth, RxHeight } from "react-icons/rx";
 import { useTransport } from "../../Contexts/features/TransportContext";
 import PatternPicker from "./PatternPicker";
 
-const CELL_W = 128;
-const LABEL_W = 80;
-const HEADER_CELL_W = 32;
-const HEADER_PER_COL = CELL_W / HEADER_CELL_W;
+const MIN_COLUMN_WIDTH = 56;
+const LABEL_WIDTH = 80;
+const HEADER_PER_COL = 4;
 
 const Playhead = memo(({ step, patternLength, isPlaying }) => {
   if (!isPlaying) return null;
 
-  const px = (step / patternLength) * CELL_W;
+  const progress = step / patternLength;
   return (
     <div
       className="absolute top-0 bottom-0 bg-green-500/30 pointer-events-none z-30"
-      style={{ width: 2, transform: `translateX(${LABEL_W + px}px)` }}
+      style={{ width: 2, left: `calc(var(--playlist-label-width) + var(--playlist-column-width) * ${progress})` }}
     />
   );
 });
@@ -55,7 +54,7 @@ const TrackLabel = memo(({ track, colorsComponent, renameTracks }) => {
         }}
         autoFocus
         style={{ color: colorsComponent.Text, backgroundColor: colorsComponent.Background }}
-        className="w-20 text-sm sticky left-0 z-10 px-2 py-1 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+        className="sticky left-0 z-10 w-(--playlist-label-width) shrink-0 text-xs px-2 py-1 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
       />
     );
   }
@@ -64,10 +63,10 @@ const TrackLabel = memo(({ track, colorsComponent, renameTracks }) => {
     <span
       onDoubleClick={startRename}
       style={{ color: colorsComponent.Text, backgroundColor: colorsComponent.Background }}
-      className="w-20 text-sm sticky left-0 z-10 flex items-center cursor-pointer hover:bg-gray-700 transition-colors"
-      title="Double-click to rename"
+      className="sticky left-0 z-10 w-(--playlist-label-width) shrink-0 text-xs flex items-center cursor-pointer px-2 hover:bg-gray-700 transition-colors"
+      title={track.name + " · Double-click to rename"}
     >
-      {track.name}
+      <span className="truncate">{track.name}</span>
     </span>
   );
 });
@@ -103,9 +102,8 @@ const PlaylistCell = memo(({
       onClick={onClick}
       onContextMenu={onContextMenu}
       onDoubleClick={onDoubleClick}
-      style={{ width: CELL_W, height: 56 }}
       className={`
-        border-r border-b cursor-pointer transition-all flex-shrink-0
+        w-(--playlist-column-width) min-w-0 shrink-0 cursor-pointer border-r border-b transition-colors
         ${cIdx % 4 === 0 ? "border-r-gray-500" : "border-r-gray-700"}
         border-b-gray-700
         ${cellPatternId
@@ -113,10 +111,12 @@ const PlaylistCell = memo(({
              ${isSelected ? "ring-2 ring-blue-400 ring-inset" : ""}`
           : "bg-gray-800 hover:bg-gray-700"}
       `}
-      title={patternName ?? "Empty"}
+      title={patternName
+        ? `${patternName} · Right-click to remove · Double-click to edit`
+        : "Click to place a clip"}
     >
       {patternName && (
-        <div className="text-[10px] font-bold text-center leading-tight pt-1">
+        <div className="truncate px-1 pt-1 text-center text-xs font-semibold">
           {patternName}
         </div>
       )}
@@ -135,7 +135,7 @@ const TrackRow = memo(({
   openPatternInEditor,
   renameTracks,
 }) => (
-  <div className="flex hover:bg-gray-800/50">
+  <div className="flex min-h-8 flex-1 hover:bg-gray-800/50">
     <TrackLabel track={track} colorsComponent={colorsComponent} renameTracks={renameTracks} />
     {track.grid.map((clip, cIdx) => {
   const pattern = patternMap[clip?.patternId];
@@ -286,12 +286,15 @@ const Playlist = memo(() => {
     return (
       <div
         style={{ borderColor: colorsComponent.Border, backgroundColor: colorsComponent.Background }}
-        className="flex relative top-0 z-20 border-b"
+        className="sticky top-0 z-20 flex shrink-0 border-b"
+        title="Click to play · Hold and drag to select · Double-click to clear selection"
       >
         <div
-          style={{ minWidth: LABEL_W, borderColor: colorsComponent.Border, color: colorsComponent.Text }}
-          className="border-r flex items-center justify-center text-xs flex-shrink-0"
-        />
+          style={{ borderColor: colorsComponent.Border, backgroundColor: colorsComponent.Background, color: colorsComponent.Text }}
+          className="sticky left-0 z-10 w-(--playlist-label-width) shrink-0 border-r px-2 text-xs leading-6"
+        >
+          Tracks
+        </div>
         {Array.from({ length: totalHeaderCells }, (_, index) => {
           const col = Math.floor(index / HEADER_PER_COL);
           const isColStart = index % HEADER_PER_COL === 0;
@@ -307,9 +310,9 @@ const Playlist = memo(() => {
                 playFromColumn(col);
               }}
               onDoubleClick={clearSelection}
-              style={{ width: HEADER_CELL_W }}
+              style={{ width: `calc(var(--playlist-column-width) / ${HEADER_PER_COL})` }}
               className={`
-                h-8 text-xs flex items-center justify-center border-r cursor-pointer select-none relative flex-shrink-0
+                relative flex h-6 shrink-0 cursor-pointer select-none items-center justify-center border-r text-xs
                 ${isColStart ? "border-r-gray-500 bg-gray-800" : "border-r-gray-700"}
                 ${isColSel ? "text-white" : "text-gray-400"}
               `}
@@ -332,98 +335,100 @@ const Playlist = memo(() => {
   }, [patterns]);
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex h-full min-h-0 flex-col">
       <div
         style={{ backgroundColor: colorsComponent.Background, borderColor: colorsComponent.Border }}
-        className="p-3 border-b flex-shrink-0"
+        className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b px-2 py-1"
       >
-        <h2 style={{ color: colorsComponent.Text }} className="font-semibold text-lg mb-3">
-          Playlist
-        </h2>
+        <h2 style={{ color: colorsComponent.Text }} className="text-sm font-semibold">Playlist</h2>
 
-        <div className="grid grid-cols-8 gap-4 mb-3">
-          <div>
-            <label style={{ color: colorsComponent.Text }} className="text-xs block mb-1">
-              <RxWidth size={15} />: {pCols}
-            </label>
-            <input
-              type="range"
-              min={8}
-              max={128}
-              value={pCols}
-              onChange={event => setPWidth(Number(event.target.value))}
-              className="w-full"
-            />
-          </div>
-          <div>
-            <label style={{ color: colorsComponent.Text }} className="text-xs block mb-1">
-              <RxHeight size={15} />: {pRows}
-            </label>
-            <input
-              type="range"
-              min={4}
-              max={32}
-              value={pRows}
-              onChange={event => setPHeight(Number(event.target.value))}
-              className="w-full"
-            />
-          </div>
-          <div className="flex gap-2 flex-row overflow-auto w-120">
-          <span className="text-gray-400 text-xs">Patterns:</span>
+        <label className="flex min-w-24 flex-1 items-center gap-1 text-xs" title="Playlist columns">
+          <RxWidth aria-hidden="true" size={14} />
+          <input
+            type="range"
+            min={8}
+            max={128}
+            value={pCols}
+            onChange={event => setPWidth(Number(event.target.value))}
+            aria-label="Playlist columns"
+            className="min-w-0 flex-1"
+          />
+          <span className="min-w-6 text-right tabular-nums">{pCols}</span>
+        </label>
+
+        <label className="flex min-w-24 flex-1 items-center gap-1 text-xs" title="Playlist tracks">
+          <RxHeight aria-hidden="true" size={14} />
+          <input
+            type="range"
+            min={4}
+            max={32}
+            value={pRows}
+            onChange={event => setPHeight(Number(event.target.value))}
+            aria-label="Playlist tracks"
+            className="min-w-0 flex-1"
+          />
+          <span className="min-w-6 text-right tabular-nums">{pRows}</span>
+        </label>
+
+        <div aria-label="Patterns" className="flex min-w-32 flex-[2] items-center gap-1 overflow-x-auto py-0.5">
           {patterns.map(pattern => (
             <button
               key={pattern.id}
+              type="button"
+              title={pattern.name + " · Double-click to edit"}
+              aria-pressed={selectedPatternId === pattern.id}
               onClick={() => setSelectedPatternId(pattern.id)}
               onDoubleClick={() => openPatternInEditor(pattern.id)}
-              className={`px-3 py-1 rounded text-xs transition-all ${
+              className={`max-w-32 shrink-0 truncate rounded! px-2! py-0.5! text-xs! ${
                 selectedPatternId === pattern.id
-                  ? "bg-blue-600 text-white shadow-lg shadow-blue-500/50"
-                  : "bg-gray-700 text-gray-300 hover:bg-gray-600"
+                  ? "bg-blue-600 text-white"
+                  : "bg-gray-700 text-gray-200 hover:bg-gray-600"
               }`}
             >
-              {`Pattern ${pattern.name}`}
+              {pattern.name}
             </button>
           ))}
         </div>
-        </div>
-        <div className="mt-2">
-          <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-gray-200">
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={multiDrawing}
-                onChange={event => setMultiDrawing(event.target.checked)}
-              />
-              Multi Drawing
-            </label>
-            <label className="flex items-center gap-2">
-              Clips per click
-              <input
-                type="number"
-                min={1}
-                max={128}
-                step={1}
-                disabled={!multiDrawing}
-                value={numberOfClipsToPlace}
-                onChange={event => setNumberOfClipsToPlace(event.target.valueAsNumber)}
-                className="w-16 rounded border border-gray-600 bg-gray-800 px-2 py-1 disabled:opacity-50"
-              />
-            </label>
-            <PatternPicker
-            isPlacing={isPlacing}
-            onPlacingChange={changeCapturePlacement}
-            placementError={isPlacing ? placementError : ""}
+
+        <div className="flex shrink-0 items-center gap-1.5 text-xs">
+          <label className="flex items-center gap-1 whitespace-nowrap">
+            <input
+              type="checkbox"
+              checked={multiDrawing}
+              onChange={event => setMultiDrawing(event.target.checked)}
+            />
+            Multi Drawing
+          </label>
+          <input
+            type="number"
+            min={1}
+            max={128}
+            step={1}
+            disabled={!multiDrawing}
+            value={numberOfClipsToPlace}
+            onChange={event => setNumberOfClipsToPlace(event.target.valueAsNumber)}
+            aria-label="Clips per click"
+            title="Clips per click"
+            className="h-6 w-12 rounded border border-gray-600 bg-gray-800 px-1 text-white disabled:opacity-50"
           />
-          </div>
         </div>
 
-        <div style={{ color: colorsComponent.Text }} className="text-[10px] mt-2">
-          Left click: place | Click: play from position | Click + hold: song selection | Double click header: clear selection | Right click: remove | Double click cell: edit
-        </div>
+        <PatternPicker
+          isPlacing={isPlacing}
+          onPlacingChange={changeCapturePlacement}
+          placementError={isPlacing ? placementError : ""}
+        />
       </div>
 
-      <div className="flex-1 overflow-auto">
-        <div className="relative inline-block min-w-full">
+      <div className="min-h-0 flex-1 overflow-auto">
+        <div
+          className="relative flex min-h-full w-full flex-col"
+          style={{
+            minWidth: LABEL_WIDTH + pCols * MIN_COLUMN_WIDTH,
+            "--playlist-label-width": `${LABEL_WIDTH}px`,
+            "--playlist-column-width": `calc((100% - var(--playlist-label-width)) / ${pCols})`,
+          }}
+        >
           <Playhead step={currentStep} patternLength={width} isPlaying={isPlaying} />
           {headerRow}
           {tracksWithGrid.map((track, rIdx) => (

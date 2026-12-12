@@ -11,7 +11,6 @@ import AppProviders   from './Contexts/features/AppProviders';
 import PianoRoll      from './features/PianoRoll/PianoRoll';
 import SoundMakerLogo from './UI/Animation';
 import FXChain        from './features/FXChain/FXChain';
-import PatternPicker from "./features/Playlist/PatternPicker";
 
 // Scanlines 
 function ScanLines() {
@@ -312,7 +311,6 @@ function ProjectWorkspace() {
 
             <main aria-label="Playlist" className="min-h-0 min-w-0 flex-1 overflow-hidden">
               <Playlist />
-              <PatternPicker />
             </main>
           </div>
 

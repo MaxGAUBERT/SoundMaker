@@ -24,14 +24,14 @@ export default function PatternPicker({ isPlacing, onPlacingChange, placementErr
   return (
     <section
       aria-label="Clip capture"
-      className="flex flex-wrap items-center gap-2 rounded-lg border border-gray-700 bg-gray-900 p-2 text-sm text-gray-100"
+      className="flex min-w-0 flex-wrap items-center gap-1 text-gray-100"
     >
       <button
         type="button"
         onClick={handleCapture}
         aria-label="Capture clips"
         title="Capture clips"
-        className="rounded-md bg-gray-700 px-3 py-1.5 hover:bg-gray-600"
+        className="inline-grid size-6 shrink-0 place-items-center rounded! bg-gray-700 p-0! text-xs! hover:bg-gray-600"
       >
         <TbCapture aria-hidden="true" />
       </button>
@@ -46,7 +46,7 @@ export default function PatternPicker({ isPlacing, onPlacingChange, placementErr
           setMessage("");
           onPlacingChange(!isPlacing);
         }}
-        className="rounded-md bg-blue-600 px-3 py-1.5 hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-40"
+        className="inline-grid size-6 shrink-0 place-items-center rounded! bg-blue-600 p-0! text-xs! hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-40"
       >
         {isPlacing
           ? <TbCancel aria-hidden="true" />
