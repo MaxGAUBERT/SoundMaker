@@ -381,7 +381,7 @@ const Playlist = memo(() => {
                   : "bg-gray-700 text-gray-300 hover:bg-gray-600"
               }`}
             >
-              {`Pattern ${pattern.id}`}
+              {`Pattern ${pattern.name}`}
             </button>
           ))}
         </div>
