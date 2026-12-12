@@ -21,7 +21,7 @@ export function MenuActionsProvider({ children }) {
     Settings: false,
     Exit: false,
     FXChain: false,
-    PianoRoll: false
+    PianoRoll: window.matchMedia("(min-width: 768px) and (min-height: 640px)").matches
   });
 
   const open  = (key) => setShowModal(prev => ({ ...prev, [key]: true }));

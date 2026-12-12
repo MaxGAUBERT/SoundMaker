@@ -51,10 +51,10 @@ export function ThemeProvider({ children }) {
       case "dark":
         return {
           name: "dark",
-          bg: "#111111",
-          text: "#e5e5e5",
-          panel: "#1e1e1e",
-          accent: "#3b82f6",
+          bg: "#101116",
+          text: "#ececf4",
+          panel: "#191b23",
+          accent: "#b19aff",
         };
 
       case "neon":
@@ -94,6 +94,13 @@ export function ThemeProvider({ children }) {
         };
     }
   }, [resolvedTheme]);
+
+  useEffect(() => {
+    const style = document.documentElement.style;
+    for (const key of ["bg", "text", "panel", "accent"]) {
+      style.setProperty("--" + key, themeStyles[key]);
+    }
+  }, [themeStyles]);
 
   return (
     <ThemeContext.Provider value={{ theme, setTheme, themeStyles }}>

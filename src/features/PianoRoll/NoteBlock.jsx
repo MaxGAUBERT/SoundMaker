@@ -1,10 +1,11 @@
 import React from 'react';
 
-const CELL_WIDTH = 20;
+
 const CELL_HEIGHT = 20;
 
 export const NoteBlock = ({
   note,
+  cellWidth,
   selected,
   noteLabel,
   onMouseDown,
@@ -13,29 +14,28 @@ export const NoteBlock = ({
 }) => {
   return (
     <div
-      className={`absolute rounded border-2 cursor-grab ${
-        selected ? 'bg-red-800 border-red-800 shadow-md' : 'bg-blue-600 border-blue-400 hover:bg-blue-500'
-      }`}
+      className="note absolute cursor-grab"
+      data-selected={selected}
       style={{
-        left: `${note.start * CELL_WIDTH}px`,
+        left: `${note.start * cellWidth}px`,
         top: `${note.row * CELL_HEIGHT}px`,
-        width: `${note.length * CELL_WIDTH}px`,
+        width: `${note.length * cellWidth}px`,
         height: `${note.height * CELL_HEIGHT}px`
       }}
       onMouseDown={(e) => onMouseDown(e, note)}
     >
       {/* Resize zones */}
       <div
-        className="absolute left-0 top-0 w-2 h-full cursor-ew-resize bg-blue-300 bg-opacity-50 hover:bg-opacity-80"
+        className="absolute left-0 top-0 w-2 h-full cursor-ew-resize bg-black/15 hover:bg-black/30"
         onMouseDown={(e) => onResizeLeft(e, note)}
       />
       <div
-        className="absolute right-0 top-0 w-2 h-full cursor-ew-resize bg-blue-300 bg-opacity-50 hover:bg-opacity-80"
+        className="absolute right-0 top-0 w-2 h-full cursor-ew-resize bg-black/15 hover:bg-black/30"
         onMouseDown={(e) => onResizeRight(e, note)}
       />
 
       {/* Label */}
-      <div className="absolute inset-2 flex items-center justify-center text-xs font-semibold text-white">
+      <div className="absolute inset-0 pointer-events-none flex items-center justify-center text-xs font-semibold">
         {noteLabel}
       </div>
     </div>
@@ -43,6 +43,7 @@ export const NoteBlock = ({
 };
 
 function areEqual(prevProps, nextProps) {
+  if (prevProps.cellWidth !== nextProps.cellWidth || prevProps.selected !== nextProps.selected) return false;
   if (prevProps.noteLabel !== nextProps.noteLabel) return false;
 
   // Compare les propriétés de note

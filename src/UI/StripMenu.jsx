@@ -17,11 +17,6 @@ const MENU = [
     label: "View",
     items: ["FXChain", "PianoRoll"],
   },
-  {
-    id: "tools",
-    label: "Tools",
-    items: ["Perform mode"],
-  },
 ];
 
 const StripMenu = React.memo(() =>{
@@ -55,7 +50,8 @@ const StripMenu = React.memo(() =>{
   return (
     <div
       ref={menuRef}
-      className="flex flex-row bg-gray-900 border-1 gap-1 italic border-gray-700"
+      onKeyDown={event => { if (event.key === "Escape") setOpenDropdown(null); }}
+      className="menus flex"
     >
       {MENU.map((menu) => (
         <div key={menu.id} className="relative">
@@ -63,10 +59,10 @@ const StripMenu = React.memo(() =>{
             type="button"
             aria-expanded={openDropdown === menu.id}
             onClick={() => handleDropdownToggle(menu.id)}
-            className={`px-3 py-1 rounded-md text-sm transition-colors duration-150 ${
+            className={`px-2 py-1 rounded-md text-sm transition-colors duration-150 ${
               openDropdown === menu.id
                 ? "bg-blue-600"
-                : "bg-gray-800 hover:bg-gray-700"
+                : "hover:bg-gray-700"
             }`}
           >
             {menu.label} 

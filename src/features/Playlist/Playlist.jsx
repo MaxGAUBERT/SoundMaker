@@ -1,3 +1,5 @@
+import { playlistMinimum } from "../../stores/useChannelStore/playlistActions";
+import { LuListMusic } from "react-icons/lu";
 import React, { useMemo, useCallback, useState, useEffect, memo, useRef } from "react";
 import { useChannelStore } from "../../stores/useChannelStore/useChannelStore";
 import { useGlobalColorContext } from "../../Contexts/UI/GlobalColorContext";
@@ -5,7 +7,7 @@ import { RxWidth, RxHeight } from "react-icons/rx";
 import { useTransport } from "../../Contexts/features/TransportContext";
 import PatternPicker from "./PatternPicker";
 
-const MIN_COLUMN_WIDTH = 56;
+const MIN_COLUMN_WIDTH = 34;
 const LABEL_WIDTH = 80;
 const HEADER_PER_COL = 4;
 
@@ -103,7 +105,7 @@ const PlaylistCell = memo(({
       onContextMenu={onContextMenu}
       onDoubleClick={onDoubleClick}
       className={`
-        w-(--playlist-column-width) min-w-0 shrink-0 cursor-pointer border-r border-b transition-colors
+        clip w-(--playlist-column-width) min-w-0 shrink-0 cursor-pointer border-r border-b transition-colors
         ${cIdx % 4 === 0 ? "border-r-gray-500" : "border-r-gray-700"}
         border-b-gray-700
         ${cellPatternId
@@ -111,6 +113,8 @@ const PlaylistCell = memo(({
              ${isSelected ? "ring-2 ring-blue-400 ring-inset" : ""}`
           : "bg-gray-800 hover:bg-gray-700"}
       `}
+      data-selected={isSelected}
+      data-filled={!!cellPatternId}
       title={patternName
         ? `${patternName} · Right-click to remove · Double-click to edit`
         : "Click to place a clip"}
@@ -135,7 +139,7 @@ const TrackRow = memo(({
   openPatternInEditor,
   renameTracks,
 }) => (
-  <div className="flex min-h-8 flex-1 hover:bg-gray-800/50">
+  <div className="track flex min-h-8 flex-1 hover:bg-gray-800/50">
     <TrackLabel track={track} colorsComponent={colorsComponent} renameTracks={renameTracks} />
     {track.grid.map((clip, cIdx) => {
   const pattern = patternMap[clip?.patternId];
@@ -171,6 +175,7 @@ const Playlist = memo(() => {
   const selectedPatternId = useChannelStore(s => s.selectedPatternId);
   const clips = useChannelStore(s => s.clips);
 
+  const minimum = useMemo(() => playlistMinimum(clips), [clips]);
   const multiDrawing = useChannelStore(s => s.multiDrawing);
   const setMultiDrawing = useChannelStore(s => s.setMultiDrawing);
   const placeSomeClips = useChannelStore(s => s.placeSomeClips);
@@ -286,7 +291,7 @@ const Playlist = memo(() => {
     return (
       <div
         style={{ borderColor: colorsComponent.Border, backgroundColor: colorsComponent.Background }}
-        className="sticky top-0 z-20 flex shrink-0 border-b"
+        className="ruler sticky top-0 z-20 flex shrink-0 border-b"
         title="Click to play · Hold and drag to select · Double-click to clear selection"
       >
         <div
@@ -338,16 +343,16 @@ const Playlist = memo(() => {
     <div className="flex h-full min-h-0 flex-col">
       <div
         style={{ backgroundColor: colorsComponent.Background, borderColor: colorsComponent.Border }}
-        className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b px-2 py-1"
+        className="toolbar playlist-bar"
       >
-        <h2 style={{ color: colorsComponent.Text }} className="text-sm font-semibold">Playlist</h2>
+        <h2 style={{ color: colorsComponent.Text }} className="text-sm font-semibold"><LuListMusic />Playlist</h2>
 
-        <label className="flex min-w-24 flex-1 items-center gap-1 text-xs" title="Playlist columns">
+        <label className="flex min-w-24 flex-1 items-center gap-1 text-xs" title={`Playlist columns · Minimum ${minimum.cols} to keep all clips visible`}>
           <RxWidth aria-hidden="true" size={14} />
           <input
             type="range"
-            min={8}
-            max={128}
+            min={minimum.cols}
+            max={Math.max(128, pCols)}
             value={pCols}
             onChange={event => setPWidth(Number(event.target.value))}
             aria-label="Playlist columns"
@@ -356,12 +361,12 @@ const Playlist = memo(() => {
           <span className="min-w-6 text-right tabular-nums">{pCols}</span>
         </label>
 
-        <label className="flex min-w-24 flex-1 items-center gap-1 text-xs" title="Playlist tracks">
+        <label className="flex min-w-24 flex-1 items-center gap-1 text-xs" title={`Playlist tracks · Minimum ${minimum.rows} to keep all clips visible`}>
           <RxHeight aria-hidden="true" size={14} />
           <input
             type="range"
-            min={4}
-            max={32}
+            min={minimum.rows}
+            max={Math.max(32, pRows)}
             value={pRows}
             onChange={event => setPHeight(Number(event.target.value))}
             aria-label="Playlist tracks"
@@ -370,7 +375,7 @@ const Playlist = memo(() => {
           <span className="min-w-6 text-right tabular-nums">{pRows}</span>
         </label>
 
-        <div aria-label="Patterns" className="flex min-w-32 flex-[2] items-center gap-1 overflow-x-auto py-0.5">
+        <div aria-label="Patterns" className="flex min-w-16 flex-[2] items-center gap-1 overflow-x-auto py-0.5">
           {patterns.map(pattern => (
             <button
               key={pattern.id}
@@ -397,7 +402,7 @@ const Playlist = memo(() => {
               checked={multiDrawing}
               onChange={event => setMultiDrawing(event.target.checked)}
             />
-            Multi Drawing
+            Multi-draw
           </label>
           <input
             type="number"

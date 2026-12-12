@@ -1,3 +1,4 @@
+import { playlistMinimum } from "./playlistActions";
 import { channelKey, MASTER, readTrackSettings } from "../../features/FXChain/fxSettings";
 import {
   buildInitialState,
@@ -6,6 +7,12 @@ import {
   PLAYLIST_COLS,
   PLAYLIST_ROWS,
 } from "./initialState";
+
+// The first edit after import/reset must start from the newly loaded project.
+function replaceProject(set, get, project) {
+  set({ ...project, projectRevision: get().projectRevision + 1 });
+  get()._commit?.("reset", project);
+}
 
 export const createProjectActions = (set, get) => ({
   getState: () => {
@@ -47,8 +54,9 @@ export const createProjectActions = (set, get) => ({
   setState: data => {
     if (!data) return;
 
-    const pCols = data.pCols ?? PLAYLIST_COLS;
-    const pRows = data.pRows ?? PLAYLIST_ROWS;
+    const minimum = playlistMinimum(data.clips ?? []);
+    const pCols = Math.max(data.pCols ?? PLAYLIST_COLS, minimum.cols);
+    const pRows = Math.max(data.pRows ?? PLAYLIST_ROWS, minimum.rows);
     const importedTracks = data.fxTracks ?? {};
     const keys = new Set([MASTER]);
 
@@ -62,7 +70,8 @@ export const createProjectActions = (set, get) => ({
         .map(key => [key, readTrackSettings(importedTracks[key])])
     );
 
-    set({
+    replaceProject(set, get, {
+      ...buildInitialState(),
       fxTracks,
       width: data.width ?? PATTERN_WIDTH,
       currentPatternID: data.currentPatternID ?? 1,
@@ -91,8 +100,5 @@ export const createProjectActions = (set, get) => ({
     });
   },
 
-  reset: () => set(state => ({
-    ...buildInitialState(),
-    projectRevision: state.projectRevision + 1,
-  })),
+  reset: () => replaceProject(set, get, buildInitialState()),
 });

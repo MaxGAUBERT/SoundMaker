@@ -1,5 +1,15 @@
 import { buildPlaylistTracks } from "./initialState";
 
+export function playlistMinimum(clips) {
+  let cols = 8;
+  let rows = 4;
+  for (const clip of clips) {
+    cols = Math.max(cols, clip.start + clip.length);
+    rows = Math.max(rows, clip.track + 1);
+  }
+  return { cols: Math.min(cols, 128), rows: Math.min(rows, 32) };
+}
+
 export const createPlaylistActions = (set, get) => ({
   getTrackGrid: row =>
   get().getTrackClips(row).map(clip => clip?.patternId ?? null),
@@ -175,32 +185,25 @@ export const createPlaylistActions = (set, get) => ({
 
   // Dimensions
 
-  setPWidth: newPWidth => {
-    const { pRows, playlistTracks } = get();
-
-    get()._mutate({
-      pCols: newPWidth,
-      playlistTracks: buildPlaylistTracks(pRows, playlistTracks),
-    });
-  },
-
-  setPHeight: newPHeight => {
-    const { playlistTracks } = get();
-
-    get()._mutate({
-      pRows: newPHeight,
-      playlistTracks: buildPlaylistTracks(newPHeight, playlistTracks),
-    });
-  },
+  setPWidth: value => get().setPCols(value),
+  setPHeight: value => get().setPRows(value),
 
   setPCols: value => {
-    const { pRows, playlistTracks } = get();
-    get()._mutate({ pCols: value, playlistTracks: buildPlaylistTracks(pRows, playlistTracks) });
+    const { clips, pCols } = get();
+    if (!Number.isInteger(value)) return;
+    const cols = Math.max(value, playlistMinimum(clips).cols);
+    if (cols !== pCols) get()._mutate({ pCols: cols });
   },
 
   setPRows: value => {
-    const { playlistTracks } = get();
-    get()._mutate({ pRows: value, playlistTracks: buildPlaylistTracks(value, playlistTracks) });
+    const { clips, pRows, playlistTracks } = get();
+    if (!Number.isInteger(value)) return;
+    const rows = Math.max(value, playlistMinimum(clips).rows);
+    if (rows === pRows) return;
+    get()._mutate({
+      pRows: rows,
+      playlistTracks: buildPlaylistTracks(rows, playlistTracks),
+    });
   },
 
   // Canaux

@@ -57,6 +57,7 @@ export function TransportProvider({ children }) {
 
   // ── Refs réactives (lues dans Tone.Loop sans recréer la loop) ─────────────
   const metronomeEnabledRef = useRef(state.metronomeEnabled);
+  const signatureRef = useRef(state.timeSignature);
   const modeRef             = useRef(state.mode);
   const widthRef            = useRef(width);
   const patternsRef         = useRef(patterns);
@@ -69,6 +70,7 @@ export function TransportProvider({ children }) {
   const endSelRef           = useRef(selectionEnd);
 
   useEffect(() => { metronomeEnabledRef.current = state.metronomeEnabled; }, [state.metronomeEnabled]);
+  useEffect(() => { signatureRef.current = state.timeSignature; }, [state.timeSignature]);
   useEffect(() => { modeRef.current             = state.mode;             }, [state.mode]);
   useEffect(() => { widthRef.current            = width;                  }, [width]);
   useEffect(() => { patternsRef.current         = patterns;               }, [patterns]);
@@ -174,6 +176,7 @@ export function TransportProvider({ children }) {
     if (!state.isPlaying) { cleanup(); return; }
 
     let cancelled = false;
+    let clockStep = 0;
     const start = async () => {
       await Tone.start();
       if (cancelled) return;
@@ -186,6 +189,17 @@ export function TransportProvider({ children }) {
         const selecting = isSelectingRef.current;
 
         const step = stepIndexRef.current;
+
+        // Keep the beat independent of pattern lengths and selection wraps.
+        const { numerator, denominator } = signatureRef.current;
+        const beatSteps = [1, 2, 4, 8, 16].includes(denominator) ? 16 / denominator : 4;
+        if (metronomeEnabledRef.current && clockStep % beatSteps === 0) {
+          const downbeat = clockStep % (beatSteps * (numerator || 4)) === 0;
+          metronomeSynthRef.current?.triggerAttackRelease(
+            downbeat ? "C6" : "G5", 0.035, time, downbeat ? 0.85 : 0.6
+          );
+        }
+        clockStep += 1;
 
         // ── Pattern mode ────────────────────────────────────────────────
         if (mode === "pattern") {
@@ -326,7 +340,7 @@ export function TransportProvider({ children }) {
       dispatch({ type: TRANSPORT_ACTIONS.TOGGLE_LOOP });
     if (typeof data.metronomeEnabled === "boolean" && data.metronomeEnabled !== state.metronomeEnabled)
       dispatch({ type: TRANSPORT_ACTIONS.TOGGLE_METRONOME });
-  }, [stop, state.loopEnabled, state.metronomeEnabled, setBpm]);
+  }, [stop, state.loopEnabled, state.metronomeEnabled]);
 
   const reset = useCallback(() => {
     stepIndexRef.current = 0;

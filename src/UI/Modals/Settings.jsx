@@ -48,6 +48,7 @@ function Settings({
     content: (
       <div className="flex flex-col gap-4">
        <select
+          value={theme}
           onChange={(e) => setTheme(e.target.value)}
           aria-label="Theme"
           className="border rounded p-1"
@@ -62,11 +63,11 @@ function Settings({
         </select>
 
         <label className="flex items-center gap-2">
-          <input type="checkbox" />
+          <input type="checkbox" checked={!!settings.historyEnabled} onChange={event => updateSetting("historyEnabled", event.target.checked)} />
           <span>Activer l’historique global (undo/redo)</span>
         </label>
         <label className="flex items-center gap-2">
-          <input type="checkbox" />
+          <input type="checkbox" checked={!!settings.autoSave} onChange={event => updateSetting("autoSave", event.target.checked)} />
           <span>Sauvegarde auto du projet</span>
         </label>
       </div>
@@ -115,7 +116,7 @@ function Settings({
           title: "Transport",
           shortcuts: [
             ["Play", ["Space"]],
-            ["Pause", ["P"]],
+            ["Pause", ["Space"]],
             ["Stop", ["S"]],
             ["Toggle metronome", ["M"]],
             ["Toggle loop", ["L"]],
@@ -141,8 +142,10 @@ function Settings({
         {
           title: "View",
           shortcuts: [
-            ["Show / hide Piano Roll", ["Shift + P"]],
-            ["Show / hide FX Chain", ["Shift + F"]],
+            ["Paint notes", ["B"]],
+            ["Clear all notes", ["Shift + A"]],
+            ["Show / hide Piano Roll", ["P"]],
+            ["Show / hide FX Chain", ["F"]],
           ],
         },
       ].map(({ title, shortcuts }) => (
@@ -249,8 +252,7 @@ function Settings({
         </div>
 
         <div className="flex items-center justify-end gap-2 px-5 py-4 border-t">
-          <button type="button" onClick={onClose} className="px-4 py-2 rounded border hover:bg-gray-50">Cancel</button>
-          <button type="button" onClick={onClose} className="px-4 py-2 rounded bg-gray-900 text-white hover:opacity-90">Save changes</button>
+          <button type="button" onClick={onClose} className="primary px-4 py-2">Done</button>
         </div>
       </div>
     </div>

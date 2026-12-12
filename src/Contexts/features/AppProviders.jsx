@@ -36,7 +36,6 @@ export default function AppProviders({ children }) {
                 </MenuActionsProvider>
               </TransportProvider>
           </ChannelProvider>
-          <UndoManagerBridge />
         </UndoManagerProvider>
       </GlobalColorContextProvider>
       </HistoryProvider>

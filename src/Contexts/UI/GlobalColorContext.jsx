@@ -11,11 +11,11 @@ const GlobalColorContextProvider = ({ children }) => {
   const colorsComponent = {
     Text: themeStyles.text,
     TextIO: themeStyles.text,
-    Button: "gray.500",
-    TransportButtons: "gray.700",
+    Button: "var(--muted)",
+    TransportButtons: themeStyles.text,
     Background: themeStyles.panel,
     BackgroundIO: themeStyles.bg,
-    Border: themeStyles.accent,
+    Border: "var(--line)",
   };
 
   return (

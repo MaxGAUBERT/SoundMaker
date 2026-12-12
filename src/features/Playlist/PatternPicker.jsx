@@ -31,7 +31,7 @@ export default function PatternPicker({ isPlacing, onPlacingChange, placementErr
         onClick={handleCapture}
         aria-label="Capture clips"
         title="Capture clips"
-        className="inline-grid size-6 shrink-0 place-items-center rounded! bg-gray-700 p-0! text-xs! hover:bg-gray-600"
+        className="inline-grid size-7 shrink-0 place-items-center rounded! bg-gray-700 p-0! text-xs! hover:bg-gray-600"
       >
         <TbCapture aria-hidden="true" />
       </button>
@@ -46,14 +46,14 @@ export default function PatternPicker({ isPlacing, onPlacingChange, placementErr
           setMessage("");
           onPlacingChange(!isPlacing);
         }}
-        className="inline-grid size-6 shrink-0 place-items-center rounded! bg-blue-600 p-0! text-xs! hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-40"
+        className="inline-grid size-7 shrink-0 place-items-center rounded! bg-gray-700 p-0! text-xs! hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-40"
       >
         {isPlacing
           ? <TbCancel aria-hidden="true" />
           : <LuReplace aria-hidden="true" />}
       </button>
 
-      <span role="status" className={placementError ? "text-xs text-red-300" : "text-xs text-gray-300"}>
+      <span role="status" hidden={!placementError && !message && !isPlacing && !clipCount} className={placementError ? "text-xs text-red-300" : "text-xs text-gray-300"}>
         {placementError || message || (isPlacing
           ? "Click the starting cell."
           : `${clipCount} clip${clipCount === 1 ? "" : "s"} captured`)}

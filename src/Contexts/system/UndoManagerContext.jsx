@@ -5,12 +5,13 @@ import { buildInitialState } from "../../stores/useChannelStore/useChannelStore"
 const UndoManagerContext = createContext(null);
 
 export function UndoManagerProvider({ children }) {
-    const { state, setScoped, undo, redo, canUndo, canRedo } = useUndoManager(() => ({
+    const { state, setScoped, undo, redo, reset, canUndo, canRedo } = useUndoManager(() => ({
         channel: buildInitialState()
     }));
 
     const value = {
         channelState: state.channel,
+        reset,
 
         setChannelState: (updater) => setScoped('channel', updater),
 

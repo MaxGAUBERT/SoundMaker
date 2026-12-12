@@ -5,7 +5,7 @@ import { useMenuActions } from "../../Contexts/system/MenuActionsContext";
 
 export function useKeyboardShortcuts() {
   const { undo, redo } = useUndoManagerContext();
-  const { play, pause, stop, toggleLoop, toggleMetronome, mode, setMode } = useTransport();
+  const { play, pause, isPlaying, stop, toggleLoop, toggleMetronome, mode, setMode } = useTransport();
   const { executeAction } = useMenuActions();
 
   useEffect(() => {
@@ -20,7 +20,8 @@ export function useKeyboardShortcuts() {
 
       const key = event.key.toLowerCase();
 
-      if ((key === "p" || key === "f")) {
+      if (document.querySelector('[role="dialog"]')) return;
+      if (!altKey && !ctrlKey && !metaKey && (key === "p" || key === "f")) {
         event.preventDefault();
         if (!event.repeat) executeAction(key === "p" ? "PianoRoll" : "FXChain");
         return;
@@ -45,8 +46,10 @@ export function useKeyboardShortcuts() {
 
       if (altKey || ctrlKey || metaKey || shiftKey) return;
 
-      if (event.code === "Space") { event.preventDefault(); play(); }
-      if (event.code === "KeyP") { event.preventDefault(); pause(); }
+      if (event.code === "Space" && !target.closest?.("button")) {
+        event.preventDefault();
+        if (!event.repeat) (isPlaying ? pause : play)();
+      }
       if (event.code === "KeyS") { event.preventDefault(); stop(); }
       if (event.code === "KeyM") { event.preventDefault(); toggleMetronome(); }
       if (event.code === "KeyL") { event.preventDefault(); toggleLoop(); }
@@ -58,5 +61,5 @@ export function useKeyboardShortcuts() {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [undo, redo, play, pause, stop, toggleLoop, toggleMetronome, executeAction, mode, setMode]);
+  }, [isPlaying, undo, redo, play, pause, stop, toggleLoop, toggleMetronome, executeAction, mode, setMode]);
 }

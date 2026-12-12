@@ -48,8 +48,8 @@ function FXParamInput({ param, definition, value, onCommit }) {
 
 const FXSlot = memo(function FXSlot({ label, slot, selected, preset, onSelect, trackKey, updateTrack }) {
   return (
-    <section className={`w-[100px] shrink-0 rounded border p-2 text-gray-100 ${
-      selected ? "border-blue-400 bg-gray-800" : "border-gray-700 bg-gray-900"
+    <section className={`min-w-0 rounded border p-2 text-gray-100 ${
+      selected ? "border-[var(--highlight)] bg-gray-800" : "border-gray-700 bg-gray-900"
     }`}>
       {onSelect ? (
         <button
@@ -60,7 +60,7 @@ const FXSlot = memo(function FXSlot({ label, slot, selected, preset, onSelect, t
           title={label}
         >
           {label}
-          <span className="block text-xs font-normal text-gray-400">{slot ? `Insert ${slot}` : "No slot number "}</span>
+          <span className="block text-xs font-normal text-gray-400">{slot ? `Insert ${slot}` : "Unassigned"}</span>
         </button>
       ) : (
         <h3 className="mb-2 text-sm font-semibold">{label}</h3>
@@ -122,7 +122,7 @@ export default function FXChain() {
       className="flex h-full flex-col overflow-auto"
       style={{ color: colorsComponent.Text, backgroundColor: colorsComponent.Background }}
     >
-      <div className="flex flex-start gap-3 p-3">
+      <div className="grid grid-cols-2 items-start gap-2 p-2">
         <FXSlot label="Master" slot={0} trackKey={MASTER} preset={mix[MASTER] ?? DEFAULT_SETTINGS} updateTrack={updateTrack} />
         {[...(pattern?.ch ?? [])].sort((a, b) =>
           (slots.get(a.id) ?? Infinity) - (slots.get(b.id) ?? Infinity)

@@ -46,17 +46,17 @@ const GridLines = React.memo(({ rows, cols, cellWidth, cellHeight }) => {
 });
 
 const VirtualizedCellGrid = React.memo(({
-  rows, cols, cellWidth, cellHeight, onCellMouseEnter, xToContent,
+  rows, cols, cellWidth, cellHeight, onCellMouseEnter,
 }) => {
   const handleMouseMove = useCallback(event => {
     const rect = event.currentTarget.getBoundingClientRect();
-    const col = Math.floor(xToContent(event.clientX - rect.left) / cellWidth);
+    const col = Math.floor((event.clientX - rect.left) / cellWidth);
     const row = Math.floor((event.clientY - rect.top) / cellHeight);
 
     if (row >= 0 && row < rows && col >= 0 && col < cols) {
       onCellMouseEnter(row, col);
     }
-  }, [rows, cols, cellWidth, cellHeight, onCellMouseEnter, xToContent]);
+  }, [rows, cols, cellWidth, cellHeight, onCellMouseEnter]);
 
   return (
     <div
@@ -71,8 +71,8 @@ const MeasureLabels = React.memo(({ cols, cellWidth }) => {
   const labels = useMemo(() => Array.from({ length: Math.ceil(cols / 4) }, (_, i) => (
     <div
       key={i}
-      className="border-r border-gray-600 text-center text-xs py-1 text-gray-300"
-      style={{ width: cellWidth * 4, transform: "translateZ(0)" }}
+      className="shrink-0 border-r border-gray-600 text-center text-xs py-1 text-gray-300"
+      style={{ width: cellWidth * Math.min(4, cols - i * 4), transform: "translateZ(0)" }}
     >
       {i + 1}
     </div>
@@ -87,6 +87,7 @@ const PianoRoll = () => {
   const currentPatternID = useChannelStore(s => s.currentPatternID);
   const currentChannelID = useChannelStore(s => s.currentChannelID);
 
+  const patternName = useChannelStore(s => s.patterns.find(p => p.id === s.currentPatternID)?.name);
   const channel = useChannelStore(s => {
     const pattern = s.patterns.find(p => p.id === s.currentPatternID);
     return pattern?.ch.find(c => c.id === s.currentChannelID)?.name;
@@ -136,12 +137,23 @@ const PianoRoll = () => {
   useEffect(() => { modeRef.current = mode; }, [mode]);
   useEffect(() => { playModeRef.current = playMode; }, [playMode]);
 
-  const naturalWidthPx = width * CELL_WIDTH;
+  const keyboardRef = useRef(null);
+  const [availableWidth, setAvailableWidth] = useState(0);
+  useLayoutEffect(() => {
+    const viewport = viewportRef.current;
+    const observer = new ResizeObserver(() => {
+      setAvailableWidth(viewport.clientWidth - keyboardRef.current.offsetWidth);
+    });
+    observer.observe(viewport);
+    return () => observer.disconnect();
+  }, []);
+
+  const naturalWidthPx = Math.max(availableWidth, width * CELL_WIDTH);
   const [windowStart, windowEnd] = windowRange;
   const windowSize = Math.max(MIN_WINDOW_PERCENT, Math.min(100, windowEnd - windowStart));
   const scaleX = 100 / windowSize;
   const zoomedWidthPx = naturalWidthPx * scaleX;
-  const xToContent = useCallback(xView => xView / scaleX, [scaleX]);
+  const cellWidth = zoomedWidthPx / width;
 
   useLayoutEffect(() => {
     const viewport = viewportRef.current;
@@ -180,7 +192,7 @@ const PianoRoll = () => {
       event.preventDefault();
 
       const gridLeft = gridRef.current.getBoundingClientRect().left;
-      const anchor = Math.max(0, Math.min(naturalWidthPx, xToContent(event.clientX - gridLeft)));
+      const anchor = Math.max(0, Math.min(naturalWidthPx, (event.clientX - gridLeft) / scaleX));
       const nextSize = Math.max(MIN_WINDOW_PERCENT, Math.min(
         100, event.deltaY > 0 ? windowSize * 1.15 : windowSize / 1.15
       ));
@@ -200,7 +212,7 @@ const PianoRoll = () => {
 
     viewport.addEventListener("wheel", onWheel, { passive: false });
     return () => viewport.removeEventListener("wheel", onWheel);
-  }, [naturalWidthPx, scaleX, windowSize, xToContent, setWindowRange]);
+  }, [naturalWidthPx, scaleX, windowSize, setWindowRange]);
 
   const noteLabels = useMemo(() => {
     const labels = Array.from({ length: ROWS }, (_, i) => rowToNoteName(i));
@@ -297,7 +309,7 @@ const PianoRoll = () => {
 
   const handleMouseMove = useCallback(event => {
     if (isResizingLocal && initialNote) {
-      const deltaCells = Math.round((event.clientX - initialMouseX) / scaleX / CELL_WIDTH);
+      const deltaCells = Math.round((event.clientX - initialMouseX) / cellWidth);
 
       setNotes(previous => previous.map(note => {
         if (note.id !== initialNote.id) return note;
@@ -318,7 +330,7 @@ const PianoRoll = () => {
     if (!isResizingStore || !selectedNoteId) return;
     const rect = gridRef.current?.getBoundingClientRect();
     if (!rect) return;
-    const col = Math.floor(xToContent(event.clientX - rect.left) / CELL_WIDTH);
+    const col = Math.floor((event.clientX - rect.left) / cellWidth);
 
     setNotes(previous => previous.map(note => {
       if (note.id !== selectedNoteId) return note;
@@ -334,7 +346,7 @@ const PianoRoll = () => {
     }));
   }, [
     isResizingLocal, isResizingStore, initialNote, initialMouseX, resizeMode, resizeDirection,
-    selectedNoteId, scaleX, width, setNotes, xToContent,
+    selectedNoteId, cellWidth, width, setNotes,
   ]);
 
   const handleMouseUp = useCallback(() => {
@@ -391,7 +403,7 @@ const PianoRoll = () => {
   const handleGridClick = useCallback(event => {
     if (isResizingStore) return;
     const rect = gridRef.current.getBoundingClientRect();
-    const col = Math.floor(xToContent(event.clientX - rect.left) / CELL_WIDTH);
+    const col = Math.floor((event.clientX - rect.left) / cellWidth);
     const row = Math.floor((event.clientY - rect.top) / CELL_HEIGHT);
     if (row < 0 || row >= ROWS || col < 0 || col >= width) return;
 
@@ -425,8 +437,8 @@ const PianoRoll = () => {
         return;
       }
 
-      const clickRelX = xToContent(event.clientX - rect.left) - note.start * CELL_WIDTH;
-      const direction = clickRelX < (note.length * CELL_WIDTH) / 2 ? "left" : "right";
+      const clickRelX = (event.clientX - rect.left) - note.start * cellWidth;
+      const direction = clickRelX < (note.length * cellWidth) / 2 ? "left" : "right";
 
       startResizeGrid(note.id, direction);
       setInitialNote(note);
@@ -442,18 +454,18 @@ const PianoRoll = () => {
       handlePlaySound(null, row);
     }
   }, [
-    isResizingStore, mode, width, xToContent, setNotes, setSelectedNoteId,
+    isResizingStore, mode, width, cellWidth, setNotes, setSelectedNoteId,
     notes, generateChordNotes, startResizeGrid, handlePlaySound,
   ]);
 
   const toggleMode = useCallback(newMode => setMode(newMode), [setMode]);
 
   return (
-    <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-xl bg-gray-900 text-white">
+    <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden piano bg-gray-900">
       <div className="shrink-0">
         <TopBar
           selectedInstrument={channel}
-          selectedPattern={currentPatternID}
+          selectedPattern={patternName}
           mode={mode}
           toggleMode={toggleMode}
           clearAll={clearNotes}
@@ -463,7 +475,7 @@ const PianoRoll = () => {
           setWidth={handleColsChange}
         />
 
-        <div className="mt-2">
+        <div className="zoom">
           <ZoomBarTW
             windowRange={windowRange}
             setWindowRange={setWindowRange}
@@ -478,7 +490,7 @@ const PianoRoll = () => {
         className="min-h-0 min-w-0 flex-1 overflow-auto"
       >
         <div className="flex w-max min-w-full">
-          <div className="sticky left-0 z-20 shrink-0 self-start bg-gray-900">
+          <div ref={keyboardRef} className="sticky left-0 z-20 shrink-0 self-start bg-gray-900">
             <NoteLabels
               noteLabels={noteLabels}
               handlePlaySound={handlePlaySound}
@@ -490,33 +502,30 @@ const PianoRoll = () => {
             <div
               className="relative"
               style={{
-                width: naturalWidthPx,
-                transformOrigin: "left center",
-                transform: `scaleX(${scaleX})`,
+                width: zoomedWidthPx,
               }}
             >
-              <MeasureLabels cols={width} cellWidth={CELL_WIDTH} />
+              <MeasureLabels cols={width} cellWidth={cellWidth} />
             </div>
 
             <div
               ref={gridRef}
-              className="relative cursor-crosshair select-none"
+              className="note-grid relative cursor-crosshair select-none"
               onClick={handleGridClick}
               style={{
-                width: naturalWidthPx,
+                width: zoomedWidthPx,
                 height: ROWS * CELL_HEIGHT,
-                transformOrigin: "left top",
-                transform: `scaleX(${scaleX})`,
                 willChange: "transform",
               }}
             >
               <div
-                className="absolute bg-red-900 pointer-events-none z-10"
+                hidden={!isPlaying || playMode === "song"}
+                className="absolute bg-[var(--accent)] pointer-events-none z-10"
                 style={{
                   left: isPlaying && currentStep && playModeRef.current !== "song"
-                    ? currentStep * CELL_WIDTH
+                    ? currentStep * cellWidth
                     : 0,
-                  width: CELL_WIDTH / 8,
+                  width: 2,
                   height: ROWS * CELL_HEIGHT,
                   transform: "translateZ(0)",
                   transition: "left 0.1s linear",
@@ -527,6 +536,7 @@ const PianoRoll = () => {
                 {notes.map(note => (
                   <NoteBlock
                     key={note.id}
+                    cellWidth={cellWidth}
                     note={note}
                     selected={selectedNoteId === note.id}
                     noteLabel={noteLabelsRef.current[note.row]}
@@ -540,16 +550,15 @@ const PianoRoll = () => {
               <VirtualizedCellGrid
                 rows={ROWS}
                 cols={width}
-                cellWidth={CELL_WIDTH}
+                cellWidth={cellWidth}
                 cellHeight={CELL_HEIGHT}
                 onCellMouseEnter={(row, col) => {
                   handlePaintCell(row, col);
                   handleDeleteCell(row, col);
                 }}
-                xToContent={xToContent}
               />
 
-              <GridLines rows={ROWS} cols={width} cellWidth={CELL_WIDTH} cellHeight={CELL_HEIGHT} />
+              <GridLines rows={ROWS} cols={width} cellWidth={cellWidth} cellHeight={CELL_HEIGHT} />
             </div>
           </div>
         </div>

@@ -4,7 +4,8 @@ import { HiPaintBrush } from "react-icons/hi2";
 import { RxWidth } from "react-icons/rx";
 import { IoMusicalNotesSharp } from "react-icons/io5";
 import { MdOutlineDeleteOutline } from "react-icons/md";
-import { IoClose } from "react-icons/io5";
+import { LuPiano } from "react-icons/lu";
+import { useMenuActions } from "../../Contexts/system/MenuActionsContext";
 import { GrClear } from "react-icons/gr";
 
 export const CHORD_TYPES = {
@@ -36,7 +37,7 @@ const ModeButton = React.memo(({ mode, currentMode, onClick, icon: Icon, title }
       aria-label={title}
       aria-pressed={isActive}
     >
-      <Icon size={20} />
+      <Icon size={16} />
     </button>
   );
 });
@@ -68,7 +69,7 @@ const ColsSlider = React.memo(({ cols, onColsChange }) => {
   return (
     <div className="flex items-center gap-2 ml-4">
       <label htmlFor="cols-slider" className="text-sm text-gray-300">
-        Size: {cols}
+        {cols} steps
       </label>
       <input
         id="cols-slider"
@@ -97,6 +98,7 @@ export const TopBar = ({
   setWidth
 }) => {
 
+  const { closePianoRoll } = useMenuActions();
   const handleDrawMode = useCallback(() => toggleMode('draw'), [toggleMode]);
   const handlePaintMode = useCallback(() => toggleMode('paint'), [toggleMode]);
   const handleResizeMode = useCallback(() => toggleMode('resize'), [toggleMode]);
@@ -114,12 +116,17 @@ export const TopBar = ({
    // 🎹 Ajout des raccourcis clavier
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.ctrlKey || e.metaKey || e.altKey) return; 
+      if (document.querySelector('[role="dialog"]') || e.target.closest?.("input, textarea, select, [contenteditable], [role=dialog]")) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.shiftKey) {
+        if (e.key === "A" && !e.repeat) clearAll();
+        return;
+      }
       switch (e.key.toLowerCase()) {
         case "d": // Draw
           handleDrawMode();
           break;
-        case "p": // Paint
+        case "b": // Paint
           handlePaintMode();
           break;
         case "r": // Resize
@@ -131,11 +138,8 @@ export const TopBar = ({
         case "x": // Delete
           deleteSelectedNotes();
           break;
-        case "a": // Clear all
-          clearAll();
-          break;
         case "escape": // Fermer
-          onClose();
+          closePianoRoll();
           break;
         default:
           break;
@@ -150,7 +154,7 @@ export const TopBar = ({
     handleResizeMode,
     handleChordsMode,
     deleteSelectedNotes,
-    clearAll,
+    clearAll, closePianoRoll,
   ]);
 
   const modeButtons = useMemo(() => [
@@ -164,7 +168,7 @@ export const TopBar = ({
       mode: 'paint',
       onClick: handlePaintMode,
       icon: HiPaintBrush,
-      title: 'Paint in piano roll (p)'
+      title: 'Paint in piano roll (b)'
     },
     {
       mode: 'resize',
@@ -189,12 +193,9 @@ export const TopBar = ({
   const isChordSelectorDisabled = mode !== "chords";
 
   return (
-    <div className="flex gap-2 mb-2 items-center ml-10">
-      {/* Instrument Label */}
-      <div>
-        {selectedInstrument} - {selectedPattern}
-      </div>
-
+    <div className="toolbar piano-tools">
+      <h2><LuPiano />Piano Roll</h2>
+      <span className="instrument">{selectedInstrument} · {selectedPattern}</span>
       {/* Mode Buttons */}
       {modeButtons.map(({ mode: buttonMode, onClick, icon, title }) => (
         <ModeButton
@@ -210,11 +211,11 @@ export const TopBar = ({
       {/* Clear All Button */}
       <button 
         onClick={clearAll} 
-        className="px-4 py-2 bg-red-600 hover:bg-red-700 rounded transition-colors"
-        title="Clear All Notes (a)"
+        className="danger rounded transition-colors"
+        title="Clear All Notes (Shift + A)"
         aria-label="Clear All Notes"
       >
-        <MdOutlineDeleteOutline size={20} />
+        <MdOutlineDeleteOutline size={16} />
       </button>
 
       {/* Chord Type Selector */}

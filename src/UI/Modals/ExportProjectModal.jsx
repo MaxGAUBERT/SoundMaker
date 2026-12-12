@@ -1,12 +1,10 @@
 import { useState } from 'react';
-import { useGlobalColorContext } from '../../Contexts/UI/GlobalColorContext';
 
 
 const ExportProjectModal = ({ onClose, onExport, projectName: initialName = "" }) => {
   
   const [projectName, setProjectName] = useState(initialName);
   const [error, setError] = useState('');
-  const {colorsComponent} = useGlobalColorContext();
   const [isExporting, setIsExporting] = useState(false);
 
   const handleSubmit = async event => {
@@ -40,9 +38,9 @@ const ExportProjectModal = ({ onClose, onExport, projectName: initialName = "" }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-opacity-10 text-white">
-      <div style={{backgroundColor: colorsComponent.BackgroundIO, color: colorsComponent.TextIO}} className="p-6 rounded-xl shadow-xl w-full max-w-md relative border">
-        <h2 className="text-2xl font-bold mb-4">Save Project As</h2>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-3">
+      <div role="dialog" aria-modal="true" aria-labelledby="project-title" className="p-6 rounded-xl shadow-xl w-full max-w-md relative border">
+        <h2 id="project-title" className="text-lg font-bold mb-4">Save Project As</h2>
         
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
@@ -84,7 +82,7 @@ const ExportProjectModal = ({ onClose, onExport, projectName: initialName = "" }
             </button>
             <button
               type="button"
-              onClick={onClose}
+              aria-label="Close" onClick={onClose}
               className="flex-1 bg-gray-500 text-white px-4 py-2 rounded hover:bg-gray-600 transition-colors"
             >
               Cancel

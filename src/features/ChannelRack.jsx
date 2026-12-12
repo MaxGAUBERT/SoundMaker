@@ -2,9 +2,9 @@ import { useState, useRef, useMemo, memo} from "react";
 import { useChannelStore } from "../stores/useChannelStore/useChannelStore";
 import { useTransport } from "../Contexts/features/TransportContext";
 import { useGlobalColorContext } from "../Contexts/UI/GlobalColorContext";
-import { IoAddCircle, IoAddOutline } from "react-icons/io5";
+import { IoAddOutline } from "react-icons/io5";
 import { MdClearAll, MdDelete } from "react-icons/md";
-import { BsBarChartSteps } from "react-icons/bs";
+import { LuGrid2X2, LuGripVertical } from "react-icons/lu";
 import { FaClone, FaFileAudio, FaFill, FaVolumeMute, FaVolumeUp } from "react-icons/fa";
 import { getFXSlots, MAX_INSERT_SLOT } from "./FXChain/fxSettings";
 import { BiRename } from "react-icons/bi";
@@ -15,22 +15,17 @@ const Cell = memo(({ value, index, currentStep, isPlaying, onToggle, onFill, onC
   const state = useTransport();
   
   return (
-    <div
+    <button
+      type="button"
+      aria-label={`Step ${index + 1}`}
+      aria-pressed={!!value}
       onClick={(e) => {
         if (e.shiftKey) onFill();
         else onToggle();
       }}
       onContextMenu={(e) => { e.preventDefault(); onClear(); }}
-      className={`
-        h-6 cursor-pointer rounded-sm transition-colors
-        ${index === currentStep && isPlaying && state.mode === "pattern" ? 'ring-2 ring-green-500' : ''}
-        ${index === currentStep && !isPlaying ? 'ring-2 ring-red-500'   : ''}
-        ${index > 0 && index % 4 === 0 ? 'ml-0.5' : ''}
-        ${value
-          ? "bg-green-500 hover:bg-green-400 shadow-md shadow-green-500/25"
-          : "bg-gray-700 hover:bg-gray-600 border border-gray-600"
-        }
-      `}
+      className="pad"
+      data-playing={index === currentStep && isPlaying && state.mode === "pattern"}
     />
   );
 });
@@ -46,6 +41,7 @@ const ChannelRow = memo(({ ch, index, currentPatternID, currentStep, isPlaying, 
   const [newName, setNewName] = useState("");
   const [fillValue, setFillValue] = useState(4);
   const [slotDraft, setSlotDraft] = useState(null);
+  const selected = useChannelStore(s => s.currentChannelID === ch.id);
   const setCurrentChannelID = useChannelStore(s => s.setCurrentChannelID);
 
   function startRename() { setRenamingChannelId(ch.id); setNewName(ch.name); }
@@ -85,6 +81,10 @@ const ChannelRow = memo(({ ch, index, currentPatternID, currentStep, isPlaying, 
 
   return (
     <div
+      role="group"
+      aria-label={ch.name}
+      data-selected={selected}
+      style={{ "--channel": ["#b19aff", "#65daca", "#f7b76c", "#ee8fb7", "#82baff"][index % 5] }}
       draggable
       onDragStart={handleDragStart}
       onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = "move"; }}
@@ -93,12 +93,13 @@ const ChannelRow = memo(({ ch, index, currentPatternID, currentStep, isPlaying, 
       onDragEnd={() => { dragIndexRef.current = null; setDragOverIndex(null); setIsDragging(false); }}
       onDrop={handleDrop}
       className={`
-        flex items-center gap-1 rounded border transition-colors
+        channel border transition-colors
         ${isDragging && dragOverIndex === index ? 'border-blue-400 bg-blue-900/30' : 'border-transparent'}
         ${dragIndexRef.current === index ? 'opacity-50' : 'opacity-100'}
       `}
     >
-      {/* Label / rename */}
+      <div className="channel-tools">
+      <LuGripVertical className="grip" />
       {renamingChannelId === ch.id ? (
         <input
           type="text" value={newName} onChange={(e) => setNewName(e.target.value)}
@@ -110,7 +111,8 @@ const ChannelRow = memo(({ ch, index, currentPatternID, currentStep, isPlaying, 
         />
         
       ) : (
-        <span
+        <button
+          aria-pressed={selected}
           onDoubleClick={startRename}
           onClick={(e) => {
             e.stopPropagation();
@@ -118,11 +120,11 @@ const ChannelRow = memo(({ ch, index, currentPatternID, currentStep, isPlaying, 
           }}
           onMouseUp={(e) => e.stopPropagation()}
           style={{ color: colorsComponent.Text, backgroundColor: colorsComponent.Background }}
-          className="h-7 w-24 shrink-0 cursor-pointer truncate rounded px-1.5 text-xs leading-7"
+          className="h-7 channel-name cursor-pointer truncate rounded px-1.5 text-xs leading-7"
           title={ch.name + " · Double-click to rename"}
         >
           {ch.name}
-        </span>
+        </button>
       )}
 
       <label className={iconButtonClass + " cursor-pointer focus-within:ring-2 focus-within:ring-blue-500"} title="Load sample">
@@ -147,6 +149,7 @@ const ChannelRow = memo(({ ch, index, currentPatternID, currentStep, isPlaying, 
         {ch.muted ? <FaVolumeMute /> : <FaVolumeUp />}
       </button>
 
+      <span className="tool-label">Note</span>
       <select
         value={duration}
         aria-label="Note duration"
@@ -162,7 +165,9 @@ const ChannelRow = memo(({ ch, index, currentPatternID, currentStep, isPlaying, 
         )}
       </select>
 
+      <span className="tool-label">FX</span>
       <input
+        placeholder="FX"
         type="number"
         min={1}
         max={MAX_INSERT_SLOT}
@@ -184,6 +189,7 @@ const ChannelRow = memo(({ ch, index, currentPatternID, currentStep, isPlaying, 
       />
 
       <div className="flex shrink-0 items-center gap-0.5">
+        <span className="tool-label">Fill</span>
         <select
           value={fillValue}
           aria-label="Fill interval"
@@ -230,8 +236,8 @@ const ChannelRow = memo(({ ch, index, currentPatternID, currentStep, isPlaying, 
         </button>
       </div>
 
-      {/* Cellules */}
-      <div className="grid flex-1 gap-0.5 px-0.5" style={{ gridTemplateColumns: gridColumns }}>
+      </div>
+      <div className="pads grid" style={{ gridTemplateColumns: gridColumns }}>
         {ch.grid.map((cell, i) => (
           <Cell
             key={i}
@@ -285,14 +291,14 @@ export default function ChannelRack() {
 
   const canDelete = currentPattern?.ch.length > 1;
   const stepCount = currentPattern?.ch.reduce((count, channel) => Math.max(count, channel.grid.length), 1) ?? 1;
-  const gridColumns = "repeat(" + stepCount + ", minmax(1rem, 1fr))";
+  const gridColumns = "repeat(" + stepCount + ", minmax(14px, 1fr))";
 
   return (
     <div className="flex h-full min-h-0 flex-col">
       {/* Header fixe */}
-      <div style={{ backgroundColor: colorsComponent.Background, borderColor: colorsComponent.Border }} className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b px-2 py-1">
+      <div style={{ backgroundColor: colorsComponent.Background, borderColor: colorsComponent.Border }} className="toolbar rack-bar">
         <div className="flex min-w-0 flex-wrap items-center gap-1">
-          <h2 style={{ color: colorsComponent.Text }} className="mr-1 text-sm font-semibold">Channel Rack</h2>
+          <h2 style={{ color: colorsComponent.Text }} className="mr-1 text-sm font-semibold"><LuGrid2X2 />Channel Rack</h2>
 
           <select
             value={currentPatternID}
@@ -356,23 +362,23 @@ export default function ChannelRack() {
 
         </div>
 
-        <div className="flex min-w-32 flex-1 items-center gap-1.5">
+        <div className="flex min-w-24 flex-1 items-center gap-1.5">
           <input type="range" min={16} max={128} value={width} onChange={e => setWidth(Number(e.target.value))} aria-label="Pattern length in steps" className="min-w-0 flex-1" />
           <span style={{ color: colorsComponent.Text }} className="flex min-w-11 items-center justify-end gap-1 font-mono text-xs">
-            <BsBarChartSteps title="step length" />{width}
+            {width} steps
           </span>
         </div>
         {currentPattern && (
-          <button type="button" onClick={handleAddChannel} title="Add channel" className={iconButtonClass}>
-            <IoAddCircle />
+          <button type="button" onClick={handleAddChannel} title="Add channel" className="add-channel">
+            <IoAddOutline /><span>Channel</span>
           </button>
         )}
       </div>
 
       {/* Contenu scrollable */}
-      <div className="min-h-0 flex-1 overflow-auto p-1">
+      <div className="rack-scroll min-h-0 flex-1 overflow-auto">
         {currentPattern && (
-          <div className="grid w-max min-w-full gap-0.5">
+          <div className="channels grid min-h-full">
             {currentPattern.ch.map((ch, index) => (
               <ChannelRow
                 key={ch.id}
