@@ -289,6 +289,20 @@ export function TransportProvider({ children }) {
     stepIndexRef.current = step;
     dispatch({ type: TRANSPORT_ACTIONS.SET_CURRENT_STEP, payload: step });
   }, []);
+  const playFromColumn = useCallback((columnIndex) => {
+  if (
+    !Number.isInteger(columnIndex) ||
+    columnIndex < 0 ||
+    columnIndex >= pColsRef.current
+  ) {
+    return;
+  }
+
+  modeRef.current = "song";
+  setMode("song");
+  setCurrentStep(columnIndex * widthRef.current);
+  play();
+  }, [setMode, setCurrentStep, play]);
   const setTimeSignature = useCallback((numerator, denominator) =>
     dispatch({ type: TRANSPORT_ACTIONS.SET_TIME_SIGNATURE, payload: { numerator, denominator } }),
   []);
@@ -329,7 +343,7 @@ export function TransportProvider({ children }) {
     play, pause, stop,
     setMode, toggleMetronome, toggleLoop,
     setBpm, setCurrentStep, setTimeSignature,
-    getState, setState, reset,
+    getState, setState, reset, playFromColumn
   };
 
   return <TransportContext.Provider value={value}>{children}</TransportContext.Provider>;

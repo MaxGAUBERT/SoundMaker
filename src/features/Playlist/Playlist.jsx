@@ -204,7 +204,8 @@ const Playlist = memo(() => {
   }, [isDragging]);
 
   const { colorsComponent } = useGlobalColorContext();
-  const { currentStep, isPlaying } = useTransport();
+  const { currentStep, isPlaying, playFromColumn} = useTransport();
+  const didHoldHeader = useRef(false);
   
   const tracksWithGrid = useMemo(
   () => playlistTracks.map(track => ({ ...track, grid: getTrackClips(track.id) })),
@@ -243,9 +244,16 @@ const Playlist = memo(() => {
     [clearCellRaw]
   );
 
-  function handleMouseDown(headerIdx) {
+  function handleMouseDown(event, headerIdx) {
+    if (event.button !== 0) return;
+
+    didHoldHeader.current = false;
+    clearTimeout(holdTimer.current);
+
+    const col = Math.floor(headerIdx / HEADER_PER_COL);
+
     holdTimer.current = setTimeout(() => {
-      const col = Math.floor(headerIdx / HEADER_PER_COL);
+      didHoldHeader.current = true;
       setSelection(col, col);
     }, 300);
   }
@@ -292,8 +300,12 @@ const Playlist = memo(() => {
           return (
             <div
               key={index}
-              onMouseDown={() => handleMouseDown(index)}
+              onMouseDown={(e) => handleMouseDown(e, index)}
               onMouseEnter={() => handleMouseEnter(index)}
+              onClick={(event) => {
+                if (didHoldHeader.current || event.detail !== 1) return;
+                playFromColumn(col);
+              }}
               onDoubleClick={clearSelection}
               style={{ width: HEADER_CELL_W }}
               className={`
@@ -311,7 +323,7 @@ const Playlist = memo(() => {
         })}
       </div>
     );
-  }, [pCols, selectedIds, colorsComponent, startSelection, setSelection, clearSelection]);
+  }, [pCols, selectedIds, colorsComponent, startSelection, setSelection, clearSelection, playFromColumn]);
 
   const patternMap = useMemo(() => {
     const map = Object.create(null);
@@ -406,7 +418,7 @@ const Playlist = memo(() => {
         </div>
 
         <div style={{ color: colorsComponent.Text }} className="text-[10px] mt-2">
-          Left click: place | Click + hold: song selection | Double click header: clear selection | Right click: remove | Double click cell: edit
+          Left click: place | Click: play from position | Click + hold: song selection | Double click header: clear selection | Right click: remove | Double click cell: edit
         </div>
       </div>
 

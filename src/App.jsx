@@ -304,8 +304,8 @@ function ProjectWorkspace() {
               label="Resize Channel Rack"
               panelId="channel-rack-panel"
               size={rackSize}
-              min={22}
-              max={45}
+              min={50}
+              max={80}
               onResize={setRackSize}
               containerRef={arrangementRef}
             />
