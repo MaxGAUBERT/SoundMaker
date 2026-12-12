@@ -146,19 +146,39 @@ export const createChannelActions = (set, get) => ({
     set({ currentPatternID: newId, selectedPatternId: newId });
   },
 
-  handleClonePattern: () => {
-    const { patterns } = get();
-    const newId = patterns.length + 1;
-    const source = patterns[0];
-    const ch = source.ch.map(channel => ({
-      ...channel,
-      grid: [...channel.grid],
-      pianoData: [...channel.pianoData],
-    }));
+  handleRenamePattern: (patternId, newName) => {
+  const name = newName.trim();
+  const { patterns } = get();
+  const pattern = patterns.find(p => p.id === patternId);
 
-    get()._mutate({
-      patterns: [...patterns, { id: newId, name: `P${newId}`, steps: source.steps, ch }],
-    });
+  if (!name || !pattern || pattern.name === name) return;
+
+  get()._mutate({
+    patterns: patterns.map(p =>
+      p.id === patternId ? { ...p, name } : p
+    ),
+  });
+  },
+
+  handleClonePattern: () => {
+  const { patterns, currentPatternID } = get();
+  const source = patterns.find(pattern => pattern.id === currentPatternID);
+  if (!source) return;
+
+  const newId = Math.max(...patterns.map(pattern => pattern.id)) + 1;
+
+  const ch = source.ch.map(channel => ({
+    ...channel,
+    grid: [...channel.grid],
+    pianoData: [...channel.pianoData],
+  }));
+
+  get()._mutate({
+    patterns: [
+      ...patterns,
+      { id: newId, name: source.name, steps: source.steps, ch },
+    ],
+  });
   },
 
   deletePattern: patternId => {

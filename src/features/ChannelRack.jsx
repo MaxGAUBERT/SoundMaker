@@ -7,6 +7,7 @@ import { MdClearAll, MdDelete } from "react-icons/md";
 import { BsBarChartSteps } from "react-icons/bs";
 import { FaClone, FaFill } from "react-icons/fa";
 import { getFXSlots, MAX_INSERT_SLOT } from "./FXChain/fxSettings";
+import { BiRename } from "react-icons/bi";
 
 const Cell = memo(({ value, index, currentStep, isPlaying, onToggle, onFill, onClear }) => {
   const state = useTransport();
@@ -241,6 +242,7 @@ export default function ChannelRack() {
   const patterns         = useChannelStore(s => s.patterns);
   const currentPatternID = useChannelStore(s => s.currentPatternID);
   const currentPattern   = useChannelStore(s => s.getCurrentPattern());
+  const [showRename, setShowRename] = useState(false);
   const setWidth             = useChannelStore(s => s.setWidth);
   const setCurrentPatternID  = useChannelStore(s => s.setCurrentPatternID);
   const toggleCell           = useChannelStore(s => s.toggleCell);
@@ -249,9 +251,9 @@ export default function ChannelRack() {
   const handleAddChannel     = useChannelStore(s => s.handleAddChannel);
   const handleAddPattern     = useChannelStore(s => s.handleAddPattern);
   const handleClonePattern = useChannelStore(s => s.handleClonePattern);
+  const handleRenamePattern = useChannelStore(s => s.handleRenamePattern)
   const deletePattern = useChannelStore(s => s.deletePattern);
   const loadSample           = useChannelStore(s => s.loadSample);
-  const resetSamples         = useChannelStore(s => s.resetSamples);
   const moveChannel          = useChannelStore(s => s.moveChannel);
   const deleteChannel        = useChannelStore(s => s.deleteChannel);
   const fillSteps           = useChannelStore(s => s.fillSteps);
@@ -295,6 +297,40 @@ export default function ChannelRack() {
           <button onClick={handleClonePattern} title="Clone pattern" style={{color: colorsComponent.Button}} className=" hover:bg-gray-700 px-3 py-1 rounded text-sm transition-colors">
             <FaClone />
           </button>
+
+          {currentPattern && (
+            showRename ? (
+              <input
+                key={currentPattern.id}
+                type="text"
+                aria-label="Pattern name"
+                defaultValue={currentPattern.name ?? ""}
+                autoFocus
+                onBlur={(e) => {
+                  handleRenamePattern(currentPattern.id, e.currentTarget.value);
+                  setShowRename(false);
+                }}
+                onKeyDown={(e) => {
+                  if (e.nativeEvent.isComposing) return;
+
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    e.currentTarget.blur();
+                  }
+
+                  if (e.key === "Escape") {
+                    e.preventDefault();
+                    e.currentTarget.value = currentPattern.name ?? "";
+                    e.currentTarget.blur();
+                  }
+                }}
+              />
+            ) : (
+              <button type="button" title="Rename ..." onClick={() => setShowRename(true)}>
+                <BiRename />
+              </button>
+            )
+          )}
 
           <button onClick={() => deletePattern(currentPatternID)} title="Delete pattern" style={{color: colorsComponent.Button}} className=" hover:bg-gray-700 px-3 py-1 rounded text-sm transition-colors">
             <MdDelete />

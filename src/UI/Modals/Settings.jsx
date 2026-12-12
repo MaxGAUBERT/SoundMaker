@@ -7,6 +7,7 @@ import { IoMdHome } from "react-icons/io";
 import { FcAbout } from "react-icons/fc";
 import { useSettings } from "../../Contexts/system/SettingsContexts";
 import { useTheme } from "../../Contexts/UI/ThemeContext";
+import { TbWaveSquare } from "react-icons/tb";
 
 function classNames(...arr){ return arr.filter(Boolean).join(" "); }
 
@@ -188,6 +189,9 @@ function Settings({
           <h3 className="italic bold"> Create beyond your limit </h3>
         </p>
         <p>A powerfull digital audio workstation made in React JS</p>
+        <div className="items-center">
+          <TbWaveSquare size={80} />
+        </div>
       </div>
     ),
   },
