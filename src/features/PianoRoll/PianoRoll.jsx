@@ -116,7 +116,7 @@ const PianoRoll = () => {
     endResize,
   } = usePianoRollStore();
 
-  const { notes, setNotes, clearNotes, filterNotesInRange } =
+  const { notes, setNotes, clearNotes } =
     usePianoRollNotes(currentPatternID, currentChannelID);
 
   const { currentStep, isPlaying, mode: playMode } = useTransport();
@@ -266,10 +266,9 @@ const PianoRoll = () => {
   const handleColsChange = useCallback(newCols => {
     requestAnimationFrame(() => {
       setWidth(newCols);
-      filterNotesInRange(newCols);
       setWindowRange(([start, end]) => [0, Math.min(100, Math.max(MIN_WINDOW_PERCENT, end - start))]);
     });
-  }, [setWidth, filterNotesInRange, setWindowRange]);
+  }, [setWidth, setWindowRange]);
 
   const handleResizeLeft = useCallback((event, note) => {
     event.stopPropagation();

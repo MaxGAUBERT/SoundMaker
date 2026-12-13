@@ -73,14 +73,14 @@ export const createChannelActions = (set, get) => ({
   },
 
   clearSteps: (patternId, channelId) => {
-    const { patterns } = get();
+    const { patterns, width } = get();
 
     get()._mutate({
       patterns: patterns.map(p => p.id !== patternId ? p : {
         ...p,
         ch: p.ch.map(ch => ch.id !== channelId ? ch : {
           ...ch,
-          grid: ch.grid.map(() => false),
+          grid: ch.grid.map((cell, index) => index < width ? false : cell),
         }),
       }),
     });
@@ -93,14 +93,14 @@ export const createChannelActions = (set, get) => ({
     const amount = repeat ? Number(/^1\/([1-9]\d*)$/.exec(n)?.[1]) : n;
     if (!Number.isSafeInteger(amount) || amount < 1) return;
 
-    const { patterns } = get();
+    const { patterns, width } = get();
     const pattern = patterns.find(p => p.id === patternId);
     const channel = pattern?.ch.find(ch => ch.id === channelId);
-    if (!channel || startIndex >= channel.grid.length) return;
+    if (!channel || startIndex >= width) return;
 
     const grid = channel.grid.map((cell, index) => {
         const offset = index - startIndex;
-        if (offset < 0) return cell;
+        if (offset < 0 || index >= width) return cell;
 
         const shouldFill = repeat
             ? offset % amount === 0
@@ -193,21 +193,20 @@ export const createChannelActions = (set, get) => ({
     get()._mutate({ patterns: remaining, currentPatternID: newId });
   },
 
-  // Clips et Multi Drawing
-
+  // La longueur active peut être inférieure à la grille mémorisée.
   setWidth: newWidth => {
-    const { patterns } = get();
+    const { patterns, width } = get();
+    if (!Number.isInteger(newWidth) || newWidth < 1 || newWidth === width) return;
 
     get()._mutate({
       width: newWidth,
       patterns: patterns.map(pattern => ({
         ...pattern,
+        steps: newWidth,
         ch: pattern.ch.map(channel => {
-          const grid = Array(newWidth).fill(false);
-          for (let i = 0; i < Math.min(channel.grid.length, newWidth); i++) {
-            grid[i] = channel.grid[i];
-          }
-          return { ...channel, grid };
+          const missing = newWidth - channel.grid.length;
+          if (missing <= 0) return channel;
+          return { ...channel, grid: channel.grid.concat(createGrid(missing)) };
         }),
       })),
     });

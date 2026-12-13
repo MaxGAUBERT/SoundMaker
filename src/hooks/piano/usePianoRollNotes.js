@@ -66,10 +66,6 @@ export function usePianoRollNotes(currentPatternID,currentChannelID) {
     setNotes([]);
   }, [setNotes]);
 
-  const filterNotesInRange = useCallback((maxCols) => {
-    setNotes(prev => prev.filter(n => n.start < maxCols));
-  }, [setNotes]);
-
   return {
     notes,
     setNotes,
@@ -77,6 +73,5 @@ export function usePianoRollNotes(currentPatternID,currentChannelID) {
     removeNote,
     updateNote,
     clearNotes,
-    filterNotesInRange,
   };
 }

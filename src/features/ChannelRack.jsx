@@ -31,7 +31,7 @@ const Cell = memo(({ value, index, currentStep, isPlaying, onToggle, onFill, onC
 });
 
 
-const ChannelRow = memo(({ ch, index, currentPatternID, currentStep, isPlaying, gridColumns,
+const ChannelRow = memo(({ ch, index, currentPatternID, currentStep, isPlaying, width,
   colorsComponent, canDelete, isDragging, dragOverIndex, dragIndexRef,
   toggleCell, fillSteps, clearCell, renameChannel, loadSample, deleteChannel, 
   moveChannel, setDragOverIndex, setIsDragging, updateDuration, updateMute, clearSteps, fxSlot, updateFXSlot
@@ -226,7 +226,7 @@ const ChannelRow = memo(({ ch, index, currentPatternID, currentStep, isPlaying, 
           onClick={() => clearSteps(currentPatternID, ch.id)}
           type="button"
           className={iconButtonClass}
-          title="Clear all steps"
+          title="Clear visible steps"
         >
           <MdClearAll className="text-sm" />
         </button>
@@ -244,8 +244,8 @@ const ChannelRow = memo(({ ch, index, currentPatternID, currentStep, isPlaying, 
       </div>
 
       </div>
-      <div className="pads grid" style={{ gridTemplateColumns: gridColumns }}>
-        {ch.grid.map((cell, i) => (
+      <div className="pads grid" style={{ gridTemplateColumns: `repeat(${width}, minmax(14px, 1fr))` }}>
+        {ch.grid.slice(0, width).map((cell, i) => (
           <Cell
             key={i}
             value={cell}
@@ -297,8 +297,6 @@ export default function ChannelRack() {
   const [isDragging, setIsDragging]       = useState(false);
 
   const canDelete = currentPattern?.ch.length > 1;
-  const stepCount = currentPattern?.ch.reduce((count, channel) => Math.max(count, channel.grid.length), 1) ?? 1;
-  const gridColumns = "repeat(" + stepCount + ", minmax(14px, 1fr))";
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -393,7 +391,7 @@ export default function ChannelRack() {
                 index={index}
                 currentPatternID={currentPatternID}
                 currentStep={currentStep}
-                gridColumns={gridColumns}
+                width={width}
                 isPlaying={isPlaying}
                 colorsComponent={colorsComponent}
                 canDelete={canDelete}
