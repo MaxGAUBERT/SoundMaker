@@ -6,6 +6,7 @@ import { FaRegKeyboard } from "react-icons/fa";
 import { IoMdHome } from "react-icons/io";
 import { FcAbout } from "react-icons/fc";
 import { useSettings } from "../../Contexts/system/SettingsContexts";
+import { MAX_CHANNEL_COUNT } from "../../Contexts/system/settings";
 import { useTheme } from "../../Contexts/UI/ThemeContext";
 import { TbWaveSquare } from "react-icons/tb";
 
@@ -92,13 +93,22 @@ function Settings({
         </label>
 
         <label className="flex flex-col">
+          <span>Number of default channels</span>
           <input
             type="number"
+            min={1}
+            max={MAX_CHANNEL_COUNT}
+            step={1}
             className="bg-black/40 border rounded p-1"
-            value={null}
-            onChange={(e) => updateSetting("channels", Number(e.target.value))}
+            defaultValue={settings.channels}
+            onChange={({ target }) => {
+              if (target.value && target.validity.valid) {
+                updateSetting("channels", target.valueAsNumber);
+              }
+            }}
+            onBlur={({ target }) => { target.value = settings.channels; }}
           />
-          <span>Number of default channels</span>
+          <small>Applies to new projects only (1–{MAX_CHANNEL_COUNT}).</small>
         </label>
 
 

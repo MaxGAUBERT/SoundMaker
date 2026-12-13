@@ -25,7 +25,7 @@ const ModeButton = React.memo(({ mode, currentMode, onClick, icon: Icon, title }
   const isActive = mode === currentMode;
   const buttonClass = `px-4 py-2 rounded transition-colors ${
     isActive 
-      ? 'bg-green-600 hover:bg-green-700' 
+      ? 'bg-green-600 hover:bg-gray-700' 
       : 'bg-gray-800 hover:bg-gray-700'
   }`;
 

@@ -100,5 +100,5 @@ export const createProjectActions = (set, get) => ({
     });
   },
 
-  reset: () => replaceProject(set, get, buildInitialState()),
+  reset: channelCount => replaceProject(set, get, buildInitialState(channelCount)),
 });

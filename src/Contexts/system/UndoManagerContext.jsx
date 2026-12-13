@@ -1,12 +1,12 @@
 import { createContext, useContext } from 'react';
 import { useUndoManager } from '../../hooks/system/useUndoManager';
-import { buildInitialState } from "../../stores/useChannelStore/useChannelStore";
+import { initialProject } from "../../stores/useChannelStore/useChannelStore";
 
 const UndoManagerContext = createContext(null);
 
 export function UndoManagerProvider({ children }) {
     const { state, setScoped, undo, redo, reset, canUndo, canRedo } = useUndoManager(() => ({
-        channel: buildInitialState()
+        channel: initialProject
     }));
 
     const value = {

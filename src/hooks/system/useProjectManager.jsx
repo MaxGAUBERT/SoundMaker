@@ -1,11 +1,13 @@
 import { useTransport } from "../../Contexts/features/TransportContext";
 import { useStorage } from "../../Contexts/system/StorageContext";
+import { useSettings } from "../../Contexts/system/SettingsContexts";
 import { useChannelStore } from "../../stores/useChannelStore/useChannelStore";
 import { exportProjectFile, importProjectFile } from "./projectJSON";
 
 export default function useProjectManager() {
 
   const transport = useTransport();
+  const { settings } = useSettings();
   const storage = useStorage();
   const currentProject = storage.projects?.find(
     item => item.id === storage.currentProjectId
@@ -48,7 +50,7 @@ export default function useProjectManager() {
 
   const newProject = () => {
     transport.reset();
-    useChannelStore.getState().reset();
+    useChannelStore.getState().reset(settings.channels);
 
     storage.setCurrentProjectId(null);
   };

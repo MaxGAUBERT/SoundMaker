@@ -1,4 +1,5 @@
 import { DEFAULT_CHANNELS } from "../../hooks/Samples/useSamples";
+import { normalizeChannelCount } from "../../Contexts/system/settings";
 
 export const PATTERN_WIDTH = 16;
 export const PLAYLIST_COLS = 8;
@@ -15,11 +16,11 @@ export function buildPlaylistTracks(rows, prev = []) {
   }));
 }
 
-export function makeInitialChannels(width) {
-  return DEFAULT_CHANNELS.map(({ id, name, sampleMap }) => ({
+export function makeInitialChannels(width, count) {
+  return Array.from({ length: normalizeChannelCount(count) }, (_, id) => ({
     id,
-    name,
-    sampleUrl: sampleMap.C5,
+    name: DEFAULT_CHANNELS[id]?.name ?? `Channel ${id + 1}`,
+    sampleUrl: DEFAULT_CHANNELS[id]?.sampleMap.C5 ?? null,
     grid: createGrid(width),
     pianoData: [],
     duration: "4n",
@@ -27,9 +28,8 @@ export function makeInitialChannels(width) {
   }));
 }
 
-export function buildInitialState() {
+export function buildInitialState(channelCount) {
   const width = PATTERN_WIDTH;
-  const channels = makeInitialChannels(width);
 
   return {
     width,
@@ -41,13 +41,13 @@ export function buildInitialState() {
         id: 1,
         name: "P1",
         steps: width,
-        ch: channels.map(ch => ({ ...ch, grid: [...ch.grid], pianoData: [] })),
+        ch: makeInitialChannels(width, channelCount),
       },
       {
         id: 2,
         name: "P2",
         steps: width,
-        ch: channels.map(ch => ({ ...ch, grid: [...ch.grid], pianoData: [] })),
+        ch: makeInitialChannels(width, channelCount),
       },
     ],
 

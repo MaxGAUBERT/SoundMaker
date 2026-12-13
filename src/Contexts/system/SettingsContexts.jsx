@@ -1,35 +1,12 @@
 import { createContext, useContext, useState, useEffect } from "react";
 
+import { readSettings } from "./settings";
+
 const SettingsContext = createContext(null);
 
 export function SettingsProvider({ children }) {
   
-  const [settings, setSettings] = useState(() => {
-    if (typeof window === "undefined") {
-      return {
-        darkMode: false,
-        autoSave: true,
-        historyEnabled: true,
-        bpm: 130,
-        sampleRate: 44100,
-        bufferSize: 256,
-        channels: null
-      };
-    }
-
-    const saved = localStorage.getItem("settings");
-
-    return saved
-      ? JSON.parse(saved)
-      : {
-          darkMode: false,
-          autoSave: true,
-          historyEnabled: true,
-          bpm: 130,
-          sampleRate: 44100,
-          bufferSize: 256,
-        };
-  });
+  const [settings, setSettings] = useState(readSettings);
 
   // Sauvegarde automatique à chaque changement
   useEffect(() => {

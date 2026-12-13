@@ -222,7 +222,7 @@ export const createChannelActions = (set, get) => ({
         ...pattern,
         ch: [...pattern.ch, {
           id: newId,
-          name: `Channel ${newId}`,
+          name: `Channel ${newId + 1}`,
           grid: createGrid(width),
           sampleUrl: null,
           pianoData: [],
@@ -253,12 +253,13 @@ export const createChannelActions = (set, get) => ({
   },
 
   renameChannel: (channelId, newName) => {
-    if (newName.length > 8) return;
+    const name = newName.trim();
+    if (!name) return;
 
     get()._mutate({
       patterns: get().patterns.map(pattern => ({
         ...pattern,
-        ch: pattern.ch.map(ch => ch.id === channelId ? { ...ch, name: newName } : ch),
+        ch: pattern.ch.map(ch => ch.id === channelId ? { ...ch, name } : ch),
       })),
     });
   },

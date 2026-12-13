@@ -37,22 +37,17 @@ const ChannelRow = memo(({ ch, index, currentPatternID, currentStep, isPlaying, 
   moveChannel, setDragOverIndex, setIsDragging, updateDuration, updateMute, clearSteps, fxSlot, updateFXSlot
 }) => {
   
-  const [renamingChannelId, setRenamingChannelId] = useState(null);
-  const [newName, setNewName] = useState("");
+  const [renaming, setRenaming] = useState(false);
   const [fillValue, setFillValue] = useState(4);
   const [slotDraft, setSlotDraft] = useState(null);
   const selected = useChannelStore(s => s.currentChannelID === ch.id);
   const setCurrentChannelID = useChannelStore(s => s.setCurrentChannelID);
 
-  function startRename() { setRenamingChannelId(ch.id); setNewName(ch.name); }
-
-  function confirmRename() {
-    if (newName.trim()) renameChannel(ch.id, newName.trim());
-    setRenamingChannelId(null); setNewName("");
+  function confirmRename(event) {
+    const name = event.currentTarget.value.trim();
+    if (name && name !== ch.name) renameChannel(ch.id, name);
+    setRenaming(false);
   }
-
- 
-  function cancelRename() { setRenamingChannelId(null); setNewName(""); }
 
   function handleDragStart(e) {
     dragIndexRef.current = index;
@@ -85,7 +80,7 @@ const ChannelRow = memo(({ ch, index, currentPatternID, currentStep, isPlaying, 
       aria-label={ch.name}
       data-selected={selected}
       style={{ "--channel": ["#b19aff", "#65daca", "#f7b76c", "#ee8fb7", "#82baff"][index % 5] }}
-      draggable
+      draggable={!renaming}
       onDragStart={handleDragStart}
       onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = "move"; }}
       onDragEnter={() => setDragOverIndex(index)}
@@ -100,20 +95,32 @@ const ChannelRow = memo(({ ch, index, currentPatternID, currentStep, isPlaying, 
     >
       <div className="channel-tools">
       <LuGripVertical className="grip" />
-      {renamingChannelId === ch.id ? (
+      {renaming ? (
         <input
-          type="text" value={newName} onChange={(e) => setNewName(e.target.value)}
+          type="text"
+          aria-label={`Rename ${ch.name}`}
+          defaultValue={ch.name}
+          onFocus={event => event.currentTarget.select()}
           onBlur={confirmRename}
-          onKeyDown={(e) => { if (e.key === 'Enter') confirmRename(); if (e.key === 'Escape') cancelRename(); }}
+          onKeyDown={event => {
+            if (event.nativeEvent.isComposing) return;
+            if (event.key !== "Enter" && event.key !== "Escape") return;
+            event.preventDefault();
+            if (event.key === "Escape") event.currentTarget.value = ch.name;
+            event.currentTarget.blur();
+          }}
           autoFocus
           style={{ color: colorsComponent.Text, backgroundColor: colorsComponent.Background }}
-          className="h-7 w-24 shrink-0 rounded px-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+          className="channel-name h-7 rounded px-1.5 text-xs"
         />
         
       ) : (
         <button
           aria-pressed={selected}
-          onDoubleClick={startRename}
+          onDoubleClick={() => setRenaming(true)}
+          onKeyDown={event => {
+            if (event.key === "F2") setRenaming(true);
+          }}
           onClick={(e) => {
             e.stopPropagation();
             setCurrentChannelID(ch.id)
@@ -121,7 +128,7 @@ const ChannelRow = memo(({ ch, index, currentPatternID, currentStep, isPlaying, 
           onMouseUp={(e) => e.stopPropagation()}
           style={{ color: colorsComponent.Text, backgroundColor: colorsComponent.Background }}
           className="h-7 channel-name cursor-pointer truncate rounded px-1.5 text-xs leading-7"
-          title={ch.name + " · Double-click to rename"}
+          title={ch.name + " · Double-click or press F2 to rename"}
         >
           {ch.name}
         </button>

@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { readSettings } from "../../Contexts/system/settings";
 import { readFXTracks } from "../../features/FXChain/fxSettings";
 import { syncFXSettings } from "../../features/FXChain/fxAudio";
 import { buildInitialState } from "./initialState";
@@ -15,8 +16,10 @@ export {
   buildInitialState,
 } from "./initialState";
 
+export const initialProject = buildInitialState(readSettings().channels);
+
 export const useChannelStore = create((set, get) => ({
-  ...buildInitialState(),
+  ...initialProject,
   projectRevision: 0,
 
   // Undo / redo
