@@ -1,6 +1,9 @@
 @import "tailwindcss";
 
 :root {
+  --font-sans: "Orbitron", system-ui, sans-serif;
+  --font-mono: var(--font-sans);
+  font-family: var(--font-sans);
   color-scheme: dark;
   --bg: #101116;
   --panel: #191b23;
@@ -14,7 +17,8 @@
   --mint: #65daca;
 }
 :root.light { color-scheme: light }
-body { margin: 0; overflow: hidden; background: var(--bg); color: var(--text); font: 13px/1.4 "Segoe UI", system-ui, sans-serif }
+body { margin: 0; overflow: hidden; background: var(--bg); color: var(--text); font-size: 13px; line-height: 1.4 }
+button, input, select, textarea, option, kbd { font-family: inherit }
 * { scrollbar-width: thin; scrollbar-color: var(--line) transparent }
 
 @layer base {

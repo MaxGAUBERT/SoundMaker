@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { LuAudioLines } from "react-icons/lu";
 import { IoMdSettings } from "react-icons/io";
-import { FaRegKeyboard } from "react-icons/fa";
+import { FaKeyboard, FaRegKeyboard } from "react-icons/fa";
 import { IoMdHome } from "react-icons/io";
 import { FcAbout } from "react-icons/fc";
 import { useSettings } from "../../Contexts/system/SettingsContexts";
@@ -61,15 +61,20 @@ function Settings({
           <option value="neon">Neon</option>
           <option value="studio">Studio</option>
           <option value="forest">Forest</option>
+          <option value="sound-maker">Sound Maker</option>
         </select>
 
         <label className="flex items-center gap-2">
+          <input type="checkbox" checked={settings.startupAnimation} onChange={event => updateSetting("startupAnimation", event.target.checked)} />
+          <span>Animate from startup</span>
+        </label>
+        <label className="flex items-center gap-2">
           <input type="checkbox" checked={!!settings.historyEnabled} onChange={event => updateSetting("historyEnabled", event.target.checked)} />
-          <span>Activer l’historique global (undo/redo)</span>
+          <span>Enable global history</span>
         </label>
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={!!settings.autoSave} onChange={event => updateSetting("autoSave", event.target.checked)} />
-          <span>Sauvegarde auto du projet</span>
+          <span>Auto save</span>
         </label>
       </div>
     ),
@@ -181,6 +186,8 @@ function Settings({
                       <kbd className="whitespace-nowrap rounded border border-gray-600 border-b-2 bg-gray-800 px-2 py-0.5 font-mono text-xs text-gray-100">
                         {combination}
                       </kbd>
+
+                       <FaKeyboard />
                     </span>
                   ))}
                 </dd>

@@ -1,7 +1,8 @@
 import { useChannelStore } from "./stores/useChannelStore/useChannelStore";
 import { useMenuActions } from "./Contexts/system/MenuActionsContext";
 import { useState, useRef } from 'react';
-import { LuAudioLines, LuPiano, LuSlidersVertical, LuSettings2 } from "react-icons/lu";
+import { LuPiano, LuSlidersVertical, LuSettings2 } from "react-icons/lu";
+import StartupAnimation from "./UI/Animation";
 import { TbWaveSquare } from "react-icons/tb";
 
 import ChannelRack    from './features/ChannelRack';
@@ -172,6 +173,7 @@ export default function App() {
   const revision = useChannelStore(state => state.projectRevision);
   return (
     <AppProviders>
+      <StartupAnimation />
       <ProjectWorkspace key={revision} />
     </AppProviders>
   );

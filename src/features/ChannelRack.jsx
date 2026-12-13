@@ -299,7 +299,7 @@ export default function ChannelRack() {
   const canDelete = currentPattern?.ch.length > 1;
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex h-full min-h-0 overflow-x-auto flex-col">
       {/* Header fixe */}
       <div style={{ backgroundColor: colorsComponent.Background, borderColor: colorsComponent.Border }} className="toolbar rack-bar">
         <div className="flex min-w-0 flex-wrap items-center gap-1">

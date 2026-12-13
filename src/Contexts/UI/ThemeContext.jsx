@@ -27,7 +27,7 @@ export function ThemeProvider({ children }) {
   useEffect(() => {
     const root = document.documentElement;
 
-    root.classList.remove("light", "dark", "neon", "studio", "forest", "system");
+    root.classList.remove("light", "dark", "neon", "studio", "forest", "system", "sound-maker");
 
     root.classList.add(resolvedTheme);
   }, [resolvedTheme]);
@@ -84,6 +84,15 @@ export function ThemeProvider({ children }) {
           accent: "#2ecc71",
         };
 
+      case "sound-maker":
+        return {
+          name: "sound-maker",
+          bg: "#008235",     // green
+          text: "#4b5563",   // gray.600
+          panel: "#9ca3af",  // gray.400
+          accent: "#16a39a", // green.600
+        };
+        
       default:
         return {
           name: "light",

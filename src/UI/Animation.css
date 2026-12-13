@@ -1,0 +1,40 @@
+dialog.startup {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: var(--bg);
+  color: var(--text);
+  animation: startup-exit 750ms ease-in-out calc(var(--intro-duration) - 750ms) forwards;
+}
+
+.startup::backdrop { background: transparent }
+
+.startup button, .startup button:hover {
+  display: block;
+  width: 100%;
+  height: 100%;
+  color: inherit;
+  outline: 1px solid var(--line);
+  outline-offset: -1px;
+  background: radial-gradient(ellipse at center, var(--tint), transparent 68%);
+}
+
+.startup canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  animation: startup-enter 1200ms ease-out;
+}
+
+@keyframes startup-enter {
+  from { opacity: 0; transform: scale(.9) }
+}
+@keyframes startup-exit {
+  to { opacity: 0 }
+}
