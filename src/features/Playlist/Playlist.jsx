@@ -187,6 +187,7 @@ const Playlist = memo(() => {
   const setSelectedPatternId = useChannelStore(s => s.setSelectedPatternId);
   const placePatternRaw = useChannelStore(s => s.placeClip);
   const clearCellRaw = useChannelStore(s => s.removeClip);
+  const clearAllCells = useChannelStore(s => s.clearAllCells);
   const renameTracks = useChannelStore(s => s.renameTrack);
 
   const isDragging = useChannelStore(s => s.isDragging);
@@ -416,7 +417,12 @@ const Playlist = memo(() => {
             title="Clips per click"
             className="h-6 w-12 rounded border border-gray-600 bg-gray-800 px-1 text-white disabled:opacity-50"
           />
+
+          <button onClick={clearAllCells}>
+            Delete All
+          </button>
         </div>
+
 
         <PatternPicker
           isPlacing={isPlacing}

@@ -1,5 +1,4 @@
 import { memo, useMemo, useState } from "react";
-import { IoClose } from "react-icons/io5";
 import { useGlobalColorContext } from "../../Contexts/UI/GlobalColorContext";
 import { useChannelStore } from "../../stores/useChannelStore/useChannelStore";
 import { channelKey, DEFAULT_SETTINGS, EFFECT_NAMES, FX_PARAMETERS, getFXSlots, MASTER, readFXParam} from "./fxSettings";

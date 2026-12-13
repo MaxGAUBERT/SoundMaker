@@ -72,6 +72,13 @@ export const createChannelActions = (set, get) => ({
     });
   },
 
+  clearAllCells: () => {
+  const { clips } = get();
+  if (clips.length === 0) return;
+
+  get()._mutate({ clips: [] });
+  },
+
   clearSteps: (patternId, channelId) => {
     const { patterns, width } = get();
 
