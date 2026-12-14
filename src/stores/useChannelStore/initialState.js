@@ -53,6 +53,7 @@ export function buildInitialState(channelCount) {
 
     clips: [],
     capturedClips: [],
+    automation: [],
     pCols: PLAYLIST_COLS,
     pRows: PLAYLIST_ROWS,
     playlistTracks: buildPlaylistTracks(PLAYLIST_ROWS),

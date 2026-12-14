@@ -1,9 +1,18 @@
 import { memo, useMemo, useState } from "react";
 import { useGlobalColorContext } from "../../Contexts/UI/GlobalColorContext";
+import { useTransport } from "../../Contexts/features/TransportContext";
 import { useChannelStore } from "../../stores/useChannelStore/useChannelStore";
-import { channelKey, DEFAULT_SETTINGS, EFFECT_NAMES, FX_PARAMETERS, getFXSlots, MASTER, readFXParam} from "./fxSettings";
+import {
+  channelKey,
+  DEFAULT_SETTINGS,
+  EFFECT_NAMES,
+  FX_PARAMETERS,
+  getFXSlots,
+  MASTER,
+  readFXParam,
+} from "./fxSettings";
 
-function FXParamInput({ param, definition, value, onCommit }) {
+function FXParamInput({ param, definition, value, onCommit, onCreateAutomation }) {
   const [draft, setDraft] = useState(null);
 
   return (
@@ -32,6 +41,10 @@ function FXParamInput({ param, definition, value, onCommit }) {
             if (next !== undefined) onCommit(next);
             setDraft(null);
           }}
+          onDoubleClick={() => {
+            if (param !== "wet") return;
+            onCreateAutomation?.(value);
+          }}
           onKeyDown={event => {
             if (event.key === "Enter") {
               event.preventDefault();
@@ -45,7 +58,16 @@ function FXParamInput({ param, definition, value, onCommit }) {
   );
 }
 
-const FXSlot = memo(function FXSlot({ label, slot, selected, preset, onSelect, trackKey, updateTrack }) {
+const FXSlot = memo(function FXSlot({
+  label,
+  slot,
+  selected,
+  preset,
+  onSelect,
+  trackKey,
+  updateTrack,
+  onCreateWetAutomation,
+}) {
   return (
     <section className={`min-w-0 rounded border p-2 text-gray-100 ${
       selected ? "border-[var(--highlight)] bg-gray-800" : "border-gray-700 bg-gray-900"
@@ -59,7 +81,9 @@ const FXSlot = memo(function FXSlot({ label, slot, selected, preset, onSelect, t
           title={label}
         >
           {label}
-          <span className="block text-xs font-normal text-gray-400">{slot ? `Insert ${slot}` : "Unassigned"}</span>
+          <span className="block text-xs font-normal text-gray-400">
+            {slot ? `Insert ${slot}` : "Unassigned"}
+          </span>
         </button>
       ) : (
         <h3 className="mb-2 text-sm font-semibold">{label}</h3>
@@ -98,6 +122,9 @@ const FXSlot = memo(function FXSlot({ label, slot, selected, preset, onSelect, t
                 definition={definition}
                 value={preset.params?.[param] ?? definition.initial}
                 onCommit={value => updateTrack(trackKey, { params: { [param]: value } })}
+                onCreateAutomation={wet =>
+                  onCreateWetAutomation({ trackKey, effectName: preset.effect, wet })
+                }
               />
             ))}
           </div>
@@ -116,13 +143,33 @@ export default function FXChain() {
   const selectChannel = useChannelStore(state => state.setCurrentChannelID);
   const mix = useChannelStore(state => state.fxTracks);
   const updateTrack = useChannelStore(state => state.updateFXTrack);
+  const createWetAutomation = useChannelStore(state => state.createWetAutomation);
+  const { mode, currentStep } = useTransport();
+
+  const handleCreateWetAutomation = ({ trackKey, effectName, wet }) => {
+    createWetAutomation({
+      trackKey,
+      effectName,
+      wet,
+      startStep: mode === "song" ? currentStep : 0,
+    });
+  };
+
   return (
     <div
       className="flex h-full flex-col overflow-auto"
       style={{ color: colorsComponent.Text, backgroundColor: colorsComponent.Background }}
     >
       <div className="grid grid-cols-2 items-start gap-2 p-2">
-        <FXSlot label="Master" slot={0} trackKey={MASTER} preset={mix[MASTER] ?? DEFAULT_SETTINGS} updateTrack={updateTrack} />
+        <FXSlot
+          label="Master"
+          slot={0}
+          trackKey={MASTER}
+          preset={mix[MASTER] ?? DEFAULT_SETTINGS}
+          updateTrack={updateTrack}
+          onCreateWetAutomation={handleCreateWetAutomation}
+        />
+
         {[...(pattern?.ch ?? [])].sort((a, b) =>
           (slots.get(a.id) ?? Infinity) - (slots.get(b.id) ?? Infinity)
         ).map(channel => {
@@ -136,6 +183,7 @@ export default function FXChain() {
               selected={channel.id === channelId}
               preset={mix[key] ?? DEFAULT_SETTINGS}
               updateTrack={updateTrack}
+              onCreateWetAutomation={handleCreateWetAutomation}
               onSelect={() => selectChannel(channel.id)}
             />
           );
