@@ -180,7 +180,7 @@ export const TopBar = ({
       mode: 'delete',
       onClick: deleteSelectedNotes,
       icon: GrClear,
-      title: 'Delete selected notes (x)'
+      title: 'Delete selected notes (x) / right click'
     },
     {
       mode: 'chords',

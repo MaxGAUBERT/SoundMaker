@@ -509,8 +509,13 @@ const PianoRoll = () => {
 
             <div
               ref={gridRef}
-              className="note-grid relative cursor-crosshair select-none"
+              className="note-grid relative cursor-grab select-none"
               onClick={handleGridClick}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                setMode("delete")}
+              }
+
               style={{
                 width: zoomedWidthPx,
                 height: ROWS * CELL_HEIGHT,
