@@ -16,7 +16,10 @@ function FXParamInput({ param, definition, value, onCommit, onCreateAutomation }
   const [draft, setDraft] = useState(null);
 
   return (
-    <label className="block text-xs text-gray-300">
+    <label
+      className="block text-xs text-gray-300"
+      onDoubleClick={() => onCreateAutomation?.(value)}
+    >
       {param}{definition.unit && ` (${definition.unit})`}
       {definition.choices ? (
         <select
@@ -41,10 +44,6 @@ function FXParamInput({ param, definition, value, onCommit, onCreateAutomation }
             if (next !== undefined) onCommit(next);
             setDraft(null);
           }}
-          onDoubleClick={() => {
-            if (param !== "wet") return;
-            onCreateAutomation?.(value);
-          }}
           onKeyDown={event => {
             if (event.key === "Enter") {
               event.preventDefault();
@@ -66,7 +65,7 @@ const FXSlot = memo(function FXSlot({
   onSelect,
   trackKey,
   updateTrack,
-  onCreateWetAutomation,
+  onCreateAutomation,
 }) {
   return (
     <section className={`min-w-0 rounded border p-2 text-gray-100 ${
@@ -111,7 +110,14 @@ const FXSlot = memo(function FXSlot({
           aria-label={`Volume — ${label}`}
           aria-valuetext={`${preset.volume} dB`}
         />
-        <span className="text-xs tabular-nums">{preset.volume} dB</span>
+        <span
+          className="text-xs tabular-nums"
+          onDoubleClick={() =>
+            onCreateAutomation({ trackKey, param: "volume", value: preset.volume })
+          }
+        >
+          {preset.volume} dB
+        </span>
 
         {FX_PARAMETERS[preset.effect] && (
           <div className="mt-2 grid w-full gap-2">
@@ -122,8 +128,8 @@ const FXSlot = memo(function FXSlot({
                 definition={definition}
                 value={preset.params?.[param] ?? definition.initial}
                 onCommit={value => updateTrack(trackKey, { params: { [param]: value } })}
-                onCreateAutomation={wet =>
-                  onCreateWetAutomation({ trackKey, effectName: preset.effect, wet })
+                onCreateAutomation={value =>
+                  onCreateAutomation({ trackKey, effectName: preset.effect, param, value })
                 }
               />
             ))}
@@ -142,18 +148,17 @@ export default function FXChain() {
   const channelId = useChannelStore(state => state.currentChannelID);
   const selectChannel = useChannelStore(state => state.setCurrentChannelID);
   const mix = useChannelStore(state => state.fxTracks);
+
   const updateTrack = useChannelStore(state => state.updateFXTrack);
-  const createWetAutomation = useChannelStore(state => state.createWetAutomation);
+  const createAutomation = useChannelStore(state => state.createAutomation);
   const { mode, currentStep } = useTransport();
 
-  const handleCreateWetAutomation = ({ trackKey, effectName, wet }) => {
-    createWetAutomation({
-      trackKey,
-      effectName,
-      wet,
+  const handleCreateAutomation = (target) => {
+    createAutomation({
+      ...target,
       startStep: mode === "song" ? currentStep : 0,
     });
-  };
+  }
 
   return (
     <div
@@ -167,7 +172,7 @@ export default function FXChain() {
           trackKey={MASTER}
           preset={mix[MASTER] ?? DEFAULT_SETTINGS}
           updateTrack={updateTrack}
-          onCreateWetAutomation={handleCreateWetAutomation}
+          onCreateAutomation={handleCreateAutomation}
         />
 
         {[...(pattern?.ch ?? [])].sort((a, b) =>
@@ -183,7 +188,7 @@ export default function FXChain() {
               selected={channel.id === channelId}
               preset={mix[key] ?? DEFAULT_SETTINGS}
               updateTrack={updateTrack}
-              onCreateWetAutomation={handleCreateWetAutomation}
+              onCreateAutomation={handleCreateAutomation}
               onSelect={() => selectChannel(channel.id)}
             />
           );

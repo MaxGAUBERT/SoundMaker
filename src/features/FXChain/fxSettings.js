@@ -2,8 +2,53 @@ import { Chorus, Distortion, FeedbackDelay, Filter, Reverb, Time, FrequencyShift
 
 const MAX_DELAY_SECONDS = 10;
 
+const STEP_AUTOMATION_PARAMS = new Set(["distortion", "decay"]);
+
+export function getAutomationDefinition({ effectName, param }) {
+  if (param === "volume") {
+    return { initial: 0, min: -60, max: 6, step: 1, automation: "ramp" };
+  }
+
+  const definition = FX_PARAMETERS[effectName]?.[param];
+  if (!definition) return undefined;
+
+  if (effectName === "Hypno Chorus" && param === "depth") {
+  return { ...definition, automation: "sampled" };
+  }
+
+  const automation = definition.choices || STEP_AUTOMATION_PARAMS.has(param)
+    ? "step"
+    : "ramp";
+
+  return { ...definition, automation };
+}
+
+export function readAutomationValue(definition, raw) {
+  const value = readFXParam(definition, raw);
+  if (value === undefined) return undefined;
+
+  return definition.time ? delayInSeconds(value) : value;
+}
+
 function delayInSeconds(value) {
   return Math.min(MAX_DELAY_SECONDS, Time(value).toSeconds());
+}
+
+export function interpolateAutomation(points, step) {
+  const first = points[0];
+  if (step <= first.step) return first.value;
+
+  for (let i = 1; i < points.length; i++) {
+    const left = points[i - 1];
+    const right = points[i];
+
+    if (step <= right.step) {
+      const progress = (step - left.step) / (right.step - left.step);
+      return left.value + (right.value - left.value) * progress;
+    }
+  }
+
+  return points.at(-1).value;
 }
 
 const effects = new Map([

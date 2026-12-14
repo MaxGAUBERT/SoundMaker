@@ -6,7 +6,7 @@ import StartupAnimation from "./UI/Animation";
 import { TbWaveSquare } from "react-icons/tb";
 
 import ChannelRack    from './features/ChannelRack';
-import Playlist       from './features/Playlist/Playlist';
+import Playlist from "./features/Playlist/Playlist";
 import StripMenu      from './UI/StripMenu';
 import TransportBar   from './UI/TransportBar';
 import AppProviders   from './Contexts/features/AppProviders';

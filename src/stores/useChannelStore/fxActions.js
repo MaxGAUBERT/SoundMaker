@@ -1,9 +1,10 @@
 import {
     channelKey,
-    FX_PARAMETERS,
+    getAutomationDefinition,
     getFXSlots,
     isInsertSlot,
     MASTER,
+    readAutomationValue,
     updateFXSettings,
 } from "../../features/FXChain/fxSettings";
 
@@ -19,43 +20,98 @@ export const createFXActions = (get) => ({
         if ([...slots.values()].includes(slot)) return false;
 
         slots.set(channelId, slot);
+
         get()._mutate({
             patterns: patterns.map(pattern => ({
                 ...pattern,
-                ch: pattern.ch.map(channel => ({ ...channel, fxSlot: slots.get(channel.id) })),
+                ch: pattern.ch.map(channel => ({
+                    ...channel,
+                    fxSlot: slots.get(channel.id),
+                })),
             })),
         });
+
         return true;
     },
 
     updateFXTrack: (key, changes) => {
         const { fxTracks, patterns } = get();
-        if (key !== MASTER && !patterns.some(p => p.ch.some(ch => channelKey(ch.id) === key))) return;
+
+        if (
+            key !== MASTER &&
+            !patterns.some(p => p.ch.some(ch => channelKey(ch.id) === key))
+        ) {
+            return;
+        }
 
         const next = updateFXSettings(fxTracks, key, changes);
         if (next !== fxTracks) get()._mutate({ fxTracks: next });
     },
 
-    createWetAutomation: ({ trackKey, effectName, wet, startStep }) => {
-        const { automations, fxTracks, _mutate } = get();
-        const definition = FX_PARAMETERS[effectName]?.wet;
+    createAutomation: ({ trackKey, effectName, param, value, startStep }) => {
+        const { automations, fxTracks, patterns, pCols, width, _mutate } = get();
+        const isVolume = param === "volume";
+        const target = { trackKey, effectName: isVolume ? null : effectName, param };
+        const definition = getAutomationDefinition(target);
 
-        if (!definition || fxTracks[trackKey]?.effect !== effectName) return;
-        if (!Number.isFinite(wet) || wet < definition.min || wet > definition.max) return;
-        if (!Number.isSafeInteger(startStep) || startStep < 0) return;
+        if (!definition || !Number.isSafeInteger(startStep) || startStep < 0) return;
+
+        if (
+            trackKey !== MASTER &&
+            !patterns.some(p => p.ch.some(ch => channelKey(ch.id) === trackKey))
+        ) {
+            return;
+        }
+
+        if (!isVolume && fxTracks[trackKey]?.effect !== effectName) return;
+
+        const initial = readAutomationValue(definition, value);
+        if (initial === undefined) return;
 
         const lengthSteps = 32;
+        const lastPointStep = definition.automation === "ramp"
+            ? lengthSteps
+            : lengthSteps - 1;
+
         const clip = {
             id: crypto.randomUUID(),
-            target: { trackKey, effectName, param: "wet" },
+            target,
             startStep,
             lengthSteps,
             points: [
-                { step: 0, value: wet },
-                { step: lengthSteps, value: wet },
+                { step: 0, value: initial },
+                { step: lastPointStep, value: initial },
             ],
         };
 
-        _mutate({ automations: [...automations, clip] });
+        const lastColumn = Math.ceil((startStep + lengthSteps) / width);
+
+        _mutate({
+            automations: [...automations, clip],
+            pCols: Math.max(pCols, lastColumn),
+        });
+    },
+
+    updateAutomationPoint: (clipId, pointIndex, rawValue) => {
+        const { automations, _mutate } = get();
+        const clip = automations.find(item => item.id === clipId);
+        const point = clip?.points[pointIndex];
+        if (!point) return;
+
+        const definition = getAutomationDefinition(clip.target);
+        if (!definition) return;
+
+        const value = readAutomationValue(definition, rawValue);
+        if (value === undefined || point.value === value) return;
+
+        const points = clip.points.map((item, index) =>
+            index === pointIndex ? { ...item, value } : item
+        );
+
+        _mutate({
+            automations: automations.map(item =>
+                item === clip ? { ...item, points } : item
+            ),
+        });
     },
 });

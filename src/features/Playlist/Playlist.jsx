@@ -1,11 +1,12 @@
-import { playlistMinimum } from "../../stores/useChannelStore/playlistActions";
-import { LuListMusic } from "react-icons/lu";
 import React, { useMemo, useCallback, useState, useEffect, memo, useRef } from "react";
+import { LuListMusic } from "react-icons/lu";
+import { RxWidth, RxHeight } from "react-icons/rx";
+import { playlistMinimum } from "../../stores/useChannelStore/playlistActions";
 import { useChannelStore } from "../../stores/useChannelStore/useChannelStore";
 import { useGlobalColorContext } from "../../Contexts/UI/GlobalColorContext";
-import { RxWidth, RxHeight } from "react-icons/rx";
 import { useTransport } from "../../Contexts/features/TransportContext";
 import PatternPicker from "./PatternPicker";
+import AutomationLanes from "./AutomationLanes";
 
 const MIN_COLUMN_WIDTH = 34;
 const LABEL_WIDTH = 80;
@@ -17,8 +18,11 @@ const Playhead = memo(({ step, patternLength, isPlaying }) => {
   const progress = step / patternLength;
   return (
     <div
-      className="absolute top-0 bottom-0 bg-green-500/30 pointer-events-none z-30"
-      style={{ width: 2, left: `calc(var(--playlist-label-width) + var(--playlist-column-width) * ${progress})` }}
+      className="absolute top-0 bottom-0 z-30 pointer-events-none bg-green-500/30"
+      style={{
+        width: 2,
+        left: `calc(var(--playlist-label-width) + var(--playlist-column-width) * ${progress})`,
+      }}
     />
   );
 });
@@ -39,9 +43,15 @@ const TrackLabel = memo(({ track, colorsComponent, renameTracks }) => {
   const commitRename = useCallback(() => {
     const next = trackName.trim();
     if (next === "" || next.length > 10) return;
+
     if (next !== track.name) renameTracks(track.id, next);
     setIsRenaming(false);
   }, [trackName, track.name, track.id, renameTracks]);
+
+  const style = {
+    color: colorsComponent.Text,
+    backgroundColor: colorsComponent.Background,
+  };
 
   if (isRenaming) {
     return (
@@ -55,8 +65,8 @@ const TrackLabel = memo(({ track, colorsComponent, renameTracks }) => {
           if (event.key === "Escape") setIsRenaming(false);
         }}
         autoFocus
-        style={{ color: colorsComponent.Text, backgroundColor: colorsComponent.Background }}
-        className="sticky left-0 z-10 w-(--playlist-label-width) shrink-0 text-xs px-2 py-1 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+        style={style}
+        className="sticky left-0 z-10 w-(--playlist-label-width) shrink-0 rounded px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
       />
     );
   }
@@ -64,9 +74,9 @@ const TrackLabel = memo(({ track, colorsComponent, renameTracks }) => {
   return (
     <span
       onDoubleClick={startRename}
-      style={{ color: colorsComponent.Text, backgroundColor: colorsComponent.Background }}
-      className="sticky left-0 z-10 w-(--playlist-label-width) shrink-0 text-xs flex items-center cursor-pointer px-2 hover:bg-gray-700 transition-colors"
-      title={track.name + " · Double-click to rename"}
+      style={style}
+      className="sticky left-0 z-10 flex w-(--playlist-label-width) shrink-0 cursor-pointer items-center px-2 text-xs transition-colors hover:bg-gray-700"
+      title={`${track.name} · Double-click to rename`}
     >
       <span className="truncate">{track.name}</span>
     </span>
@@ -140,26 +150,31 @@ const TrackRow = memo(({
   renameTracks,
 }) => (
   <div className="track flex min-h-8 flex-1 hover:bg-gray-800/50">
-    <TrackLabel track={track} colorsComponent={colorsComponent} renameTracks={renameTracks} />
-    {track.grid.map((clip, cIdx) => {
-  const pattern = patternMap[clip?.patternId];
-  const clipName = typeof clip?.name === "string" ? clip.name.trim() : "";
-  const patternName = typeof pattern?.name === "string" ? pattern.name.trim() : "";
-
-  return (
-    <PlaylistCell
-      key={`${track.id}-${cIdx}`}
-      cellPatternId={clip?.patternId}
-      cIdx={cIdx}
-      rIdx={rIdx}
-      patternName={clip ? clipName || patternName || `P${clip.patternId}` : null}
-      isSelected={clip?.patternId === currentPatternID}
-      placePattern={placePattern}
-      clearCell={clearCell}
-      openPatternInEditor={openPatternInEditor}
+    <TrackLabel
+      track={track}
+      colorsComponent={colorsComponent}
+      renameTracks={renameTracks}
     />
-  );
-})}
+
+    {track.grid.map((clip, cIdx) => {
+      const pattern = patternMap[clip?.patternId];
+      const clipName = typeof clip?.name === "string" ? clip.name.trim() : "";
+      const patternName = typeof pattern?.name === "string" ? pattern.name.trim() : "";
+
+      return (
+        <PlaylistCell
+          key={`${track.id}-${cIdx}`}
+          cellPatternId={clip?.patternId}
+          cIdx={cIdx}
+          rIdx={rIdx}
+          patternName={clip ? clipName || patternName || `P${clip.patternId}` : null}
+          isSelected={clip?.patternId === currentPatternID}
+          placePattern={placePattern}
+          clearCell={clearCell}
+          openPatternInEditor={openPatternInEditor}
+        />
+      );
+    })}
   </div>
 ));
 
@@ -174,6 +189,9 @@ const Playlist = memo(() => {
   const currentPatternID = useChannelStore(s => s.currentPatternID);
   const selectedPatternId = useChannelStore(s => s.selectedPatternId);
   const clips = useChannelStore(s => s.clips);
+  const automations = useChannelStore(s => s.automations);
+  const updateAutomationPoint = useChannelStore(s => s.updateAutomationPoint);
+  const totalSteps = pCols * width;
 
   const minimum = useMemo(() => playlistMinimum(clips), [clips]);
   const multiDrawing = useChannelStore(s => s.multiDrawing);
@@ -198,6 +216,7 @@ const Playlist = memo(() => {
   const clearSelection = useChannelStore(s => s.clearSelection);
   const stopSelection = useChannelStore(s => s.stopSelection);
   const holdTimer = useRef(null);
+  const didHoldHeader = useRef(false);
 
   const placeCapturedClips = useChannelStore(s => s.placeCapturedClips);
   const hasCapture = useChannelStore(s => (s.capturedClips?.length ?? 0) > 0);
@@ -205,17 +224,16 @@ const Playlist = memo(() => {
   const [placementError, setPlacementError] = useState("");
   const isPlacing = isPlacingCapture && hasCapture;
 
+  const { colorsComponent } = useGlobalColorContext();
+  const { currentStep, isPlaying, playFromColumn } = useTransport();
+
   useEffect(() => {
     isDraggingRef.current = isDragging;
   }, [isDragging]);
 
-  const { colorsComponent } = useGlobalColorContext();
-  const { currentStep, isPlaying, playFromColumn} = useTransport();
-  const didHoldHeader = useRef(false);
-  
   const tracksWithGrid = useMemo(
-  () => playlistTracks.map(track => ({ ...track, grid: getTrackClips(track.id) })),
-  [playlistTracks, getTrackClips, clips, pCols]
+    () => playlistTracks.map(track => ({ ...track, grid: getTrackClips(track.id) })),
+    [playlistTracks, getTrackClips, clips, pCols]
   );
 
   const openPatternInEditor = useCallback(
@@ -241,8 +259,13 @@ const Playlist = memo(() => {
       setPlacementError("Placement impossible ici. Essaie une autre cellule.");
     }
   }, [
-    isPlacing, placeCapturedClips, placePatternRaw, multiDrawing, placeSomeClips,
-    selectedPatternId, changeCapturePlacement,
+    isPlacing,
+    placeCapturedClips,
+    placePatternRaw,
+    multiDrawing,
+    placeSomeClips,
+    selectedPatternId,
+    changeCapturePlacement,
   ]);
 
   const clearCell = useCallback(
@@ -257,7 +280,6 @@ const Playlist = memo(() => {
     clearTimeout(holdTimer.current);
 
     const col = Math.floor(headerIdx / HEADER_PER_COL);
-
     holdTimer.current = setTimeout(() => {
       didHoldHeader.current = true;
       setSelection(col, col);
@@ -296,11 +318,16 @@ const Playlist = memo(() => {
         title="Click to play · Hold and drag to select · Double-click to clear selection"
       >
         <div
-          style={{ borderColor: colorsComponent.Border, backgroundColor: colorsComponent.Background, color: colorsComponent.Text }}
+          style={{
+            borderColor: colorsComponent.Border,
+            backgroundColor: colorsComponent.Background,
+            color: colorsComponent.Text,
+          }}
           className="sticky left-0 z-10 w-(--playlist-label-width) shrink-0 border-r px-2 text-xs leading-6"
         >
           Tracks
         </div>
+
         {Array.from({ length: totalHeaderCells }, (_, index) => {
           const col = Math.floor(index / HEADER_PER_COL);
           const isColStart = index % HEADER_PER_COL === 0;
@@ -309,9 +336,9 @@ const Playlist = memo(() => {
           return (
             <div
               key={index}
-              onMouseDown={(e) => handleMouseDown(e, index)}
+              onMouseDown={event => handleMouseDown(event, index)}
               onMouseEnter={() => handleMouseEnter(index)}
-              onClick={(event) => {
+              onClick={event => {
                 if (didHoldHeader.current || event.detail !== 1) return;
                 playFromColumn(col);
               }}
@@ -346,9 +373,14 @@ const Playlist = memo(() => {
         style={{ backgroundColor: colorsComponent.Background, borderColor: colorsComponent.Border }}
         className="toolbar playlist-bar"
       >
-        <h2 style={{ color: colorsComponent.Text }} className="text-sm font-semibold"><LuListMusic />Playlist</h2>
+        <h2 style={{ color: colorsComponent.Text }} className="text-sm font-semibold">
+          <LuListMusic />Playlist
+        </h2>
 
-        <label className="flex min-w-24 flex-1 items-center gap-1 text-xs" title={`Playlist columns · Minimum ${minimum.cols} to keep all clips visible`}>
+        <label
+          className="flex min-w-24 flex-1 items-center gap-1 text-xs"
+          title={`Playlist columns · Minimum ${minimum.cols} to keep all clips visible`}
+        >
           <RxWidth aria-hidden="true" size={14} />
           <input
             type="range"
@@ -362,7 +394,10 @@ const Playlist = memo(() => {
           <span className="min-w-6 text-right tabular-nums">{pCols}</span>
         </label>
 
-        <label className="flex min-w-24 flex-1 items-center gap-1 text-xs" title={`Playlist tracks · Minimum ${minimum.rows} to keep all clips visible`}>
+        <label
+          className="flex min-w-24 flex-1 items-center gap-1 text-xs"
+          title={`Playlist tracks · Minimum ${minimum.rows} to keep all clips visible`}
+        >
           <RxHeight aria-hidden="true" size={14} />
           <input
             type="range"
@@ -381,14 +416,14 @@ const Playlist = memo(() => {
             <button
               key={pattern.id}
               type="button"
-              title={pattern.name + " · Double-click to edit"}
+              title={`${pattern.name} · Double-click to edit`}
               aria-pressed={selectedPatternId === pattern.id}
               onClick={() => setSelectedPatternId(pattern.id)}
               onDoubleClick={() => openPatternInEditor(pattern.id)}
               className={`max-w-32 shrink-0 truncate rounded! px-2! py-0.5! text-xs! ${
                 selectedPatternId === pattern.id
                   ? "bg-blue-600 text-white"
-                  : "bg-gray-700 text-gray-200 hover:bg-gray-600"
+                  : "bg-gray-700 text-gray-300 hover:bg-gray-600"
               }`}
             >
               {pattern.name}
@@ -417,12 +452,8 @@ const Playlist = memo(() => {
             title="Clips per click"
             className="h-6 w-12 rounded border border-gray-600 bg-gray-800 px-1 text-white disabled:opacity-50"
           />
-
-          <button onClick={clearAllCells}>
-            Delete All
-          </button>
+          <button onClick={clearAllCells}>Delete All</button>
         </div>
-
 
         <PatternPicker
           isPlacing={isPlacing}
@@ -442,6 +473,14 @@ const Playlist = memo(() => {
         >
           <Playhead step={currentStep} patternLength={width} isPlaying={isPlaying} />
           {headerRow}
+
+          <AutomationLanes
+            automations={automations}
+            totalSteps={totalSteps}
+            colors={colorsComponent}
+            onCommit={updateAutomationPoint}
+          />
+
           {tracksWithGrid.map((track, rIdx) => (
             <TrackRow
               key={track.id}
