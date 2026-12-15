@@ -4,7 +4,6 @@ import { useChannelStore } from "../../stores/useChannelStore/useChannelStore";
 
 const clampRatio = value => Math.max(0, Math.min(1, value));
 
-
 function valueToRatio(value, definition) {
   const { choices, min, max } = definition;
 
@@ -21,9 +20,12 @@ function ratioToValue(ratio, definition) {
   const position = clampRatio(ratio);
 
   if (choices) return choices[Math.round(position * (choices.length - 1))];
+  if (position === 0) return min;
+  if (position === 1) return max;
 
   const value = min + position * (max - min);
   const snapped = step ? min + Math.round((value - min) / step) * step : value;
+
   return Math.max(min, Math.min(max, Number(snapped.toFixed(8))));
 }
 
@@ -39,8 +41,7 @@ function getCurveArea(canvas) {
   };
 }
 
-function AutomationCurve({ clip, definition, onCommit }) {
-  const addAutomationPoint = useChannelStore(s => s.addAutomationPoint);
+function AutomationCurve({ clip, definition, onCommit, onAddPoint }) {
   const canvasRef = useRef(null);
   const dragRef = useRef(null);
   const [preview, setPreview] = useState(null);
@@ -49,7 +50,7 @@ function AutomationCurve({ clip, definition, onCommit }) {
   useEffect(() => {
     const canvas = canvasRef.current;
     const ctx = canvas.getContext("2d");
-    if (!ctx || !points.length) return;
+    if (!ctx || !points.length || lengthSteps <= 0) return;
 
     function draw() {
       const { rect, padding, width, height } = getCurveArea(canvas);
@@ -64,7 +65,7 @@ function AutomationCurve({ clip, definition, onCommit }) {
         const value = preview?.index === index ? preview.value : point.value;
 
         return {
-          x: padding + point.step / lengthSteps * width,
+          x: padding + (point.step / lengthSteps) * width,
           y: padding + (1 - valueToRatio(value, definition)) * height,
         };
       });
@@ -74,8 +75,10 @@ function AutomationCurve({ clip, definition, onCommit }) {
       ctx.beginPath();
       ctx.moveTo(positions[0].x, positions[0].y);
 
-      positions.slice(1).forEach(({ x, y }, i) => {
-        if (definition.automation === "step") ctx.lineTo(x, positions[i].y);
+      positions.slice(1).forEach(({ x, y }, index) => {
+        if (definition.automation === "step") {
+          ctx.lineTo(x, positions[index].y);
+        }
         ctx.lineTo(x, y);
       });
 
@@ -91,6 +94,7 @@ function AutomationCurve({ clip, definition, onCommit }) {
     }
 
     draw();
+
     const observer = new ResizeObserver(draw);
     observer.observe(canvas);
     return () => observer.disconnect();
@@ -102,26 +106,33 @@ function AutomationCurve({ clip, definition, onCommit }) {
     const { rect, padding, width, height } = getCurveArea(event.currentTarget);
     if (height <= 0) return;
 
+    const pointerY = event.clientY - rect.top;
     let index = -1;
     let nearest = 10;
+    let grabOffsetY = 0;
 
     points.forEach((point, i) => {
-      const x = padding + point.step / lengthSteps * width;
+      const x = padding + (point.step / lengthSteps) * width;
       const y = padding + (1 - valueToRatio(point.value, definition)) * height;
-      const distance = Math.hypot(
-        event.clientX - rect.left - x,
-        event.clientY - rect.top - y
-      );
+      const offsetY = pointerY - y;
+      const distance = Math.hypot(event.clientX - rect.left - x, offsetY);
 
       if (distance < nearest) {
         nearest = distance;
         index = i;
+        grabOffsetY = offsetY;
       }
     });
 
     if (index < 0) return;
 
-    dragRef.current = { pointerId: event.pointerId, index, y: event.clientY, height };
+    dragRef.current = {
+      pointerId: event.pointerId,
+      index,
+      startY: event.clientY,
+      grabOffsetY,
+    };
+
     event.currentTarget.setPointerCapture(event.pointerId);
   }
 
@@ -129,11 +140,18 @@ function AutomationCurve({ clip, definition, onCommit }) {
     const drag = dragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
 
-    const original = points[drag.index]?.value;
-    const delta = drag.y - event.clientY;
-    const value = delta
-      ? ratioToValue(valueToRatio(original, definition) + delta / drag.height, definition)
-      : original;
+    const { rect, padding, height } = getCurveArea(event.currentTarget);
+    const pointerY = event.clientY - rect.top;
+    let value = points[drag.index]?.value;
+
+    if (event.clientY !== drag.startY && height > 0) {
+      const pointY = pointerY - padding - drag.grabOffsetY;
+      const ratio = pointerY >= rect.height ? 0
+        : pointerY <= 0 ? 1
+        : 1 - pointY / height;
+
+      value = ratioToValue(ratio, definition);
+    }
 
     if (commit) {
       dragRef.current = null;
@@ -146,21 +164,22 @@ function AutomationCurve({ clip, definition, onCommit }) {
 
   function cancelDrag(event) {
     if (dragRef.current?.pointerId !== event.pointerId) return;
+
     dragRef.current = null;
     setPreview(null);
   }
 
-  function handleDoubleClick(event) {
-  const { rect, padding, width, height } = getCurveArea(event.currentTarget);
-  if (width <= 0 || height <= 0) return;
+  function addPoint(event) {
+    const { rect, padding, width, height } = getCurveArea(event.currentTarget);
+    if (!onAddPoint || width <= 0 || height <= 0) return;
 
-  const x = event.clientX - rect.left - padding;
-  const y = event.clientY - rect.top - padding;
-  const step = Math.round((x / width) * clip.lengthSteps);
-  const value = ratioToValue(1 - y / height, definition);
+    const x = event.clientX - rect.left - padding;
+    const y = event.clientY - rect.top - padding;
+    const step = Math.round((x / width) * lengthSteps);
+    const value = ratioToValue(1 - y / height, definition);
 
-  addAutomationPoint(clip.id, step, value);
-}
+    onAddPoint(clip.id, step, value);
+  }
 
   return (
     <canvas
@@ -171,8 +190,121 @@ function AutomationCurve({ clip, definition, onCommit }) {
       onPointerUp={event => handleDrag(event, true)}
       onPointerCancel={cancelDrag}
       onLostPointerCapture={cancelDrag}
-      onDoubleClick={handleDoubleClick}
+      onDoubleClick={addPoint}
     />
+  );
+}
+
+function AutomationClip({ clip, totalSteps, onCommit, onAddPoint, onDelete, onResize }) {
+  const [previewLength, setPreviewLength] = useState(null);
+  const resizeRef = useRef(null);
+  const definition = getAutomationDefinition(clip.target);
+  const label = [clip.target.effectName, clip.target.param].filter(Boolean).join(" · ");
+
+  function startResize(event) {
+    if (event.button !== 0 || resizeRef.current) return;
+
+    const lane = event.currentTarget.closest("[data-automation-lane]");
+    if (!lane) return;
+
+    const rect = lane.getBoundingClientRect();
+    const pixelsPerStep = rect.width / totalSteps;
+    if (!Number.isFinite(pixelsPerStep) || pixelsPerStep <= 0) return;
+
+    resizeRef.current = {
+      pointerId: event.pointerId,
+      lane,
+      startX: event.clientX - rect.left,
+      startLength: clip.lengthSteps,
+      pixelsPerStep,
+    };
+
+    setPreviewLength(clip.lengthSteps);
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function moveResize(event, commit) {
+    const drag = resizeRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+
+    const x = event.clientX - drag.lane.getBoundingClientRect().left;
+    const delta = Math.round((x - drag.startX) / drag.pixelsPerStep);
+    const length = Math.max(2, clip.points.length, drag.startLength + delta);
+
+    if (commit) {
+      resizeRef.current = null;
+      setPreviewLength(null);
+
+      if (length !== clip.lengthSteps) {
+        onResize(clip.id, length);
+      }
+    } else {
+      setPreviewLength(length);
+    }
+  }
+
+  function cancelResize(event) {
+    if (resizeRef.current?.pointerId !== event.pointerId) return;
+
+    resizeRef.current = null;
+    setPreviewLength(null);
+  }
+
+  return (
+    <div
+      className="absolute inset-y-1 overflow-hidden rounded bg-violet-700 text-xs leading-5 text-white"
+      style={{
+        left: `${(clip.startStep / totalSteps) * 100}%`,
+        width: `${((previewLength ?? clip.lengthSteps) / totalSteps) * 100}%`,
+        zIndex: previewLength === null ? undefined : 1,
+      }}
+      title={label}
+      onContextMenu={onDelete ? event => {
+        event.preventDefault();
+        onDelete(clip.id);
+      } : undefined}
+    >
+      <div className="relative h-5">
+        <div className="truncate pl-2 pr-7">
+          {label}
+          {previewLength !== null && ` · ${previewLength} step`}
+        </div>
+
+        {onResize && (
+          <button
+            type="button"
+            className="absolute inset-y-0 right-0 flex w-5 touch-none cursor-ew-resize items-center justify-center rounded-none! border-0! bg-violet-950/60 p-0! text-violet-100"
+            aria-label={`Redimensionner ${label}`}
+            title="Glisser pour redimensionner"
+            onPointerDown={startResize}
+            onPointerMove={event => moveResize(event, false)}
+            onPointerUp={event => moveResize(event, true)}
+            onPointerCancel={cancelResize}
+            onLostPointerCapture={cancelResize}
+            onKeyDown={event => {
+              if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+
+              event.preventDefault();
+              event.stopPropagation();
+
+              const delta = event.key === "ArrowLeft" ? -1 : 1;
+              onResize(clip.id, clip.lengthSteps + delta);
+            }}
+          >
+            <span aria-hidden="true">↔</span>
+          </button>
+        )}
+      </div>
+
+      {definition && (
+        <AutomationCurve
+          clip={clip}
+          definition={definition}
+          onCommit={onCommit}
+          onAddPoint={onAddPoint}
+        />
+      )}
+    </div>
   );
 }
 
@@ -195,10 +327,12 @@ function groupByLane(automations) {
 
 export default function AutomationLanes({ automations, totalSteps, colors, onCommit }) {
   const lanes = useMemo(() => groupByLane(automations), [automations]);
+  const addAutomationPoint = useChannelStore(s => s.addAutomationPoint);
   const deleteAutomationClip = useChannelStore(s => s.deleteAutomationClip);
+  const resizeAutomationClip = useChannelStore(s => s.resizeAutomationClip);
 
   return (
-    <div className="flex flex-row shrink-0 border-b border-gray-700">
+    <div className="flex shrink-0 border-b border-gray-700">
       <div
         style={{
           borderColor: colors.Border,
@@ -212,31 +346,18 @@ export default function AutomationLanes({ automations, totalSteps, colors, onCom
 
       <div className="min-w-0 flex-1 bg-gray-900">
         {lanes.map((lane, index) => (
-          <div key={index} className="relative h-20">
-            {lane.map(clip => {
-              const definition = getAutomationDefinition(clip.target);
-              const label = [clip.target.effectName, clip.target.param]
-                .filter(Boolean)
-                .join(" · ");
-
-              return (
-                <div
-                  key={clip.id}
-                  className="absolute inset-y-1 overflow-hidden rounded bg-violet-700 text-xs leading-5 text-white"
-                  style={{
-                    left: `${clip.startStep / totalSteps * 100}%`,
-                    width: `${clip.lengthSteps / totalSteps * 100}%`,
-                  }}
-                  onContextMenu={e => {e.preventDefault(); deleteAutomationClip(clip.id)}}
-                  title={label}
-                >
-                  <div className="truncate px-2">{label}</div>
-                  {definition && (
-                    <AutomationCurve clip={clip} definition={definition} onCommit={onCommit} />
-                  )}
-                </div>
-              );
-            })}
+          <div key={index} className="relative h-16" data-automation-lane>
+            {lane.map(clip => (
+              <AutomationClip
+                key={clip.id}
+                clip={clip}
+                totalSteps={totalSteps}
+                onCommit={onCommit}
+                onAddPoint={addAutomationPoint}
+                onDelete={deleteAutomationClip}
+                onResize={resizeAutomationClip}
+              />
+            ))}
           </div>
         ))}
       </div>

@@ -35,6 +35,42 @@ export const createFXActions = (get) => ({
         return true;
     },
 
+    resizeAutomationClip: (clipId, requestedLength) => {
+    const { automations, pCols, width, _mutate } = get();
+    const clip = automations.find(item => item.id === clipId);
+
+    if (!clip || !Number.isSafeInteger(requestedLength)) return;
+
+    const definition = getAutomationDefinition(clip.target);
+    if (!definition) return;
+
+    const isRamp = definition.automation === "ramp";
+    const lengthSteps = Math.max(2, requestedLength, clip.points.length);
+    if (lengthSteps === clip.lengthSteps) return;
+
+    const oldEnd = Math.max(1, clip.points.at(-1)?.step ?? 0);
+    const newEnd = isRamp ? lengthSteps : lengthSteps - 1;
+    const points = [];
+
+    for (const [index, point] of clip.points.entries()) {
+        const scaledStep = Math.round((point.step / oldEnd) * newEnd);
+        const firstFreeStep = (points.at(-1)?.step ?? -1) + 1;
+        const lastFreeStep = newEnd - (clip.points.length - 1 - index);
+
+        points.push({
+            ...point,
+            step: Math.max(firstFreeStep, Math.min(lastFreeStep, scaledStep)),
+        });
+    }
+
+    _mutate({
+        automations: automations.map(item =>
+            item.id === clipId ? { ...item, lengthSteps, points } : item
+        ),
+        pCols: Math.max(pCols, Math.ceil((clip.startStep + lengthSteps) / width)),
+    });
+    },
+
     
     deleteAutomationClip: (clipId) => {
         const { automations, _mutate } = get();
@@ -79,7 +115,7 @@ export const createFXActions = (get) => ({
         const initial = readAutomationValue(definition, value);
         if (initial === undefined) return;
 
-        const lengthSteps = 32;
+        const lengthSteps = 32; //clip.lengthSteps;
         const lastPointStep = definition.automation === "ramp"
             ? lengthSteps
             : lengthSteps - 1;
