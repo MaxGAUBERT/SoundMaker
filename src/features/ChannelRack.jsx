@@ -181,7 +181,7 @@ const ChannelRow = memo(({ ch, index, currentPatternID, currentStep, isPlaying, 
         value={slotDraft ?? fxSlot ?? ""}
         aria-label={`Slot FX — ${ch.name}`}
         aria-invalid={slotDraft !== null && slotDraft !== ""}
-        title={slotDraft ? "Choisis un insert libre entre 1 et 100" : "Assigner à un insert FX libre"}
+        title={slotDraft ? "Choose a free insert between 1 and 100" : "Assign to a free slot"}
         onChange={event => {
           const value = event.target.value;
           const accepted = value !== "" && updateFXSlot(ch.id, Number(value));

@@ -8,7 +8,7 @@ export function normalizeChannelCount(value) {
 
 export function readSettings() {
   const defaults = {
-    startupAnimation: true,
+    startupAnimation: false,
     darkMode: false,
     autoSave: true,
     historyEnabled: true,

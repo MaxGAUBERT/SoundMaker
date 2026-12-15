@@ -474,12 +474,16 @@ const Playlist = memo(() => {
           <Playhead step={currentStep} patternLength={width} isPlaying={isPlaying} />
           {headerRow}
 
+          <div className="overflow-auto max-h-30">
+
           <AutomationLanes
             automations={automations}
             totalSteps={totalSteps}
             colors={colorsComponent}
             onCommit={updateAutomationPoint}
           />
+
+          </div>
 
           {tracksWithGrid.map((track, rIdx) => (
             <TrackRow

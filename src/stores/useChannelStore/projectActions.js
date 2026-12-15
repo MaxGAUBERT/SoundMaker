@@ -18,7 +18,7 @@ export const createProjectActions = (set, get) => ({
   getState: () => {
     const {
       width, currentPatternID, currentChannelID, patterns, clips, pCols, pRows,
-      playlistTracks, selectedPatternId, fxTracks,
+      playlistTracks, selectedPatternId, fxTracks, automations
     } = get();
 
     return {
@@ -47,6 +47,7 @@ export const createProjectActions = (set, get) => ({
         })),
       })),
       clips: clips.map(clip => ({ ...clip })),
+      automations,
       playlistTracks: playlistTracks.map(track => ({ id: track.id, name: track.name })),
     };
   },
@@ -97,6 +98,7 @@ export const createProjectActions = (set, get) => ({
       pCols,
       pRows,
       playlistTracks: buildPlaylistTracks(pRows, data.playlistTracks ?? []),
+      automations: Array.isArray(data.automations) ? data.automations : [],
     });
   },
 

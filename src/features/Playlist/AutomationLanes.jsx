@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getAutomationDefinition, readAutomationValue } from "../FXChain/fxSettings";
+import { useChannelStore } from "../../stores/useChannelStore/useChannelStore";
 
 const clampRatio = value => Math.max(0, Math.min(1, value));
+
 
 function valueToRatio(value, definition) {
   const { choices, min, max } = definition;
@@ -38,6 +40,7 @@ function getCurveArea(canvas) {
 }
 
 function AutomationCurve({ clip, definition, onCommit }) {
+  const addAutomationPoint = useChannelStore(s => s.addAutomationPoint);
   const canvasRef = useRef(null);
   const dragRef = useRef(null);
   const [preview, setPreview] = useState(null);
@@ -147,6 +150,18 @@ function AutomationCurve({ clip, definition, onCommit }) {
     setPreview(null);
   }
 
+  function handleDoubleClick(event) {
+  const { rect, padding, width, height } = getCurveArea(event.currentTarget);
+  if (width <= 0 || height <= 0) return;
+
+  const x = event.clientX - rect.left - padding;
+  const y = event.clientY - rect.top - padding;
+  const step = Math.round((x / width) * clip.lengthSteps);
+  const value = ratioToValue(1 - y / height, definition);
+
+  addAutomationPoint(clip.id, step, value);
+}
+
   return (
     <canvas
       ref={canvasRef}
@@ -156,6 +171,7 @@ function AutomationCurve({ clip, definition, onCommit }) {
       onPointerUp={event => handleDrag(event, true)}
       onPointerCancel={cancelDrag}
       onLostPointerCapture={cancelDrag}
+      onDoubleClick={handleDoubleClick}
     />
   );
 }
@@ -179,9 +195,10 @@ function groupByLane(automations) {
 
 export default function AutomationLanes({ automations, totalSteps, colors, onCommit }) {
   const lanes = useMemo(() => groupByLane(automations), [automations]);
+  const deleteAutomationClip = useChannelStore(s => s.deleteAutomationClip);
 
   return (
-    <div className="flex shrink-0 border-b border-gray-700">
+    <div className="flex flex-row shrink-0 border-b border-gray-700">
       <div
         style={{
           borderColor: colors.Border,
@@ -193,9 +210,9 @@ export default function AutomationLanes({ automations, totalSteps, colors, onCom
         Automations
       </div>
 
-      <div className="min-w-0 flex-1 overflow-hidden bg-gray-900">
+      <div className="min-w-0 flex-1 bg-gray-900">
         {lanes.map((lane, index) => (
-          <div key={index} className="relative h-16">
+          <div key={index} className="relative h-20">
             {lane.map(clip => {
               const definition = getAutomationDefinition(clip.target);
               const label = [clip.target.effectName, clip.target.param]
@@ -210,6 +227,7 @@ export default function AutomationLanes({ automations, totalSteps, colors, onCom
                     left: `${clip.startStep / totalSteps * 100}%`,
                     width: `${clip.lengthSteps / totalSteps * 100}%`,
                   }}
+                  onContextMenu={e => {e.preventDefault(); deleteAutomationClip(clip.id)}}
                   title={label}
                 >
                   <div className="truncate px-2">{label}</div>

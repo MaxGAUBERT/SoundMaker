@@ -8,6 +8,7 @@ import {
     updateFXSettings,
 } from "../../features/FXChain/fxSettings";
 
+
 export const createFXActions = (get) => ({
     updateFXSlot: (channelId, slot) => {
         if (!isInsertSlot(slot)) return false;
@@ -32,6 +33,16 @@ export const createFXActions = (get) => ({
         });
 
         return true;
+    },
+
+    
+    deleteAutomationClip: (clipId) => {
+        const { automations, _mutate } = get();
+        const remaining = automations.filter(clip => clip.id !== clipId);
+
+        if (remaining.length === automations.length) return;
+
+        _mutate({ automations: remaining });
     },
 
     updateFXTrack: (key, changes) => {
@@ -92,6 +103,7 @@ export const createFXActions = (get) => ({
         });
     },
 
+
     updateAutomationPoint: (clipId, pointIndex, rawValue) => {
         const { automations, _mutate } = get();
         const clip = automations.find(item => item.id === clipId);
@@ -111,6 +123,30 @@ export const createFXActions = (get) => ({
         _mutate({
             automations: automations.map(item =>
                 item === clip ? { ...item, points } : item
+            ),
+        });
+    },
+
+    addAutomationPoint: (clipId, step, rawValue) => {
+        const { automations, _mutate } = get();
+        const clip = automations.find(item => item.id === clipId);
+
+        if (!clip || !Number.isSafeInteger(step)) return;
+        if (step <= 0 || step >= clip.lengthSteps) return;
+        if (clip.points.some(point => point.step === step)) return;
+
+        const definition = getAutomationDefinition(clip.target);
+        if (!definition) return;
+
+        const value = readAutomationValue(definition, rawValue);
+        if (value === undefined) return;
+
+        const points = [...clip.points, { step, value }]
+            .sort((a, b) => a.step - b.step);
+
+        _mutate({
+            automations: automations.map(item =>
+                item.id === clipId ? { ...item, points } : item
             ),
         });
     },
