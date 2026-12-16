@@ -7,6 +7,9 @@ import { MdOutlineDeleteOutline } from "react-icons/md";
 import { LuPiano } from "react-icons/lu";
 import { useMenuActions } from "../../Contexts/system/MenuActionsContext";
 import { GrClear } from "react-icons/gr";
+import { usePianoRollNotes } from "../../hooks/piano/usePianoRollNotes";
+import { FaAngleUp } from "react-icons/fa";
+import { FaAngleDown } from "react-icons/fa";
 
 export const CHORD_TYPES = {
   major: [0, 4, 7],
@@ -95,7 +98,8 @@ export const TopBar = ({
   selectedChordType,
   setSelectedChordType,
   width,
-  setWidth
+  setWidth,
+  transposeOctave
 }) => {
 
   const { closePianoRoll } = useMenuActions();
@@ -122,6 +126,13 @@ export const TopBar = ({
         if (e.key === "A" && !e.repeat) clearAll();
         return;
       }
+      if (e.shiftKey && e.key === "+"){
+        transposeOctave(1);
+      }
+      if (e.shiftKey && e.key === "-"){
+        transposeOctave(-1);
+      }
+
       switch (e.key.toLowerCase()) {
         case "d": // Draw
           handleDrawMode();
@@ -154,6 +165,7 @@ export const TopBar = ({
     handleResizeMode,
     handleChordsMode,
     deleteSelectedNotes,
+    transposeOctave,
     clearAll, closePianoRoll,
   ]);
 
@@ -187,8 +199,20 @@ export const TopBar = ({
       onClick: handleChordsMode,
       icon: IoMusicalNotesSharp,
       title: 'Add notes from chords (c)'
+    },
+    {
+      mode: 'transposeUp',
+      onClick: () => transposeOctave(1),
+      icon: FaAngleUp,
+      title: 'Transpose Up'
+    },
+    {
+      mode: 'transposeDown',
+      onClick: () => transposeOctave(-1),
+      icon: FaAngleDown,
+      title: 'Transpose Down'
     }
-  ], [handleDrawMode, handlePaintMode, handleResizeMode, handleChordsMode, deleteSelectedNotes]);
+  ], [handleDrawMode, handlePaintMode, handleResizeMode, handleChordsMode, deleteSelectedNotes, transposeOctave]);
 
   const isChordSelectorDisabled = mode !== "chords";
 
@@ -230,6 +254,7 @@ export const TopBar = ({
         cols={width}
         onColsChange={handleColsChange}
       />
+
     </div>
   );
 };

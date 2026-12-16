@@ -154,11 +154,14 @@ export function TransportProvider({ children }) {
         if (note.start !== localStep) continue;
 
         const duration = Tone.Time(channel.duration).toSeconds() * note.length;
+        if (channel.muted) return;
         sampler.triggerAttackRelease(rowToNoteName(note.row), duration, time);
       }
 
       if (channel.grid?.[localStep] && !channel.muted) {
         sampler.triggerAttackRelease("C5", channel.duration, time);
+      } else if (channel.muted) {
+        return;
       }
     }
   }
@@ -222,6 +225,7 @@ export function TransportProvider({ children }) {
             if (!pattern) continue;
 
             const localStep = (step - clipStart) % patternLength;
+
             playChannels(pattern.ch, localStep, time);
           }
 

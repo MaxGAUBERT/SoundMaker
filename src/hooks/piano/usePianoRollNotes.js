@@ -1,11 +1,13 @@
 import { useCallback, useMemo, useRef } from "react";
 import { useChannelStore } from "../../stores/useChannelStore/useChannelStore";
+import { ROWS } from "../../features/PianoRoll/utils/noteUtils";
 
 export function usePianoRollNotes(currentPatternID,currentChannelID) {
   const patterns = useChannelStore(s => s.patterns);
   //const currentPatternID = useChannelStore(s => s.currentPatternID);
   //const currentChannelID = useChannelStore(s => s.currentChannelID);
   const _mutate  = useChannelStore(s => s._mutate);
+  const selectedNoteId = useChannelStore(s => s.selectedNoteId);
 
   const notes = useMemo(() => {
     const pattern = patterns.find(p => p.id === currentPatternID);
@@ -66,6 +68,30 @@ export function usePianoRollNotes(currentPatternID,currentChannelID) {
     setNotes([]);
   }, [setNotes]);
 
+    const transposeOctave = useCallback((direction) => {
+    const rowOffset = -12 * direction;
+
+    setNotes(previous => {
+      const shouldMove = note =>
+        selectedNoteId == null || note.id === selectedNoteId;
+
+      const wouldLeaveGrid = previous.some(note => {
+        if (!shouldMove(note)) return false;
+        const row = note.row + rowOffset;
+        return row < 0 || row >= ROWS;
+      });
+
+      if (wouldLeaveGrid) return previous;
+
+      return previous.map(note => {
+        if (!shouldMove(note)) return note;
+
+        const row = note.row + rowOffset;
+        return { ...note, row, pitch: ROWS - 1 - row };
+      });
+    });
+  }, [selectedNoteId, setNotes]);
+
   return {
     notes,
     setNotes,
@@ -73,5 +99,6 @@ export function usePianoRollNotes(currentPatternID,currentChannelID) {
     removeNote,
     updateNote,
     clearNotes,
+    transposeOctave
   };
 }

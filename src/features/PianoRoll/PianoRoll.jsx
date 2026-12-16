@@ -116,7 +116,7 @@ const PianoRoll = () => {
     endResize,
   } = usePianoRollStore();
 
-  const { notes, setNotes, clearNotes } =
+  const { notes, setNotes, clearNotes, transposeOctave } =
     usePianoRollNotes(currentPatternID, currentChannelID);
 
   const { currentStep, isPlaying, mode: playMode } = useTransport();
@@ -472,6 +472,7 @@ const PianoRoll = () => {
           setSelectedChordType={setSelectedChordType}
           width={width}
           setWidth={handleColsChange}
+          transposeOctave={transposeOctave}
         />
 
         <div className="zoom">
