@@ -4,7 +4,8 @@ export const DRUM_SAMPLES = {
     hihat: '/Audio/Drums/VEE_Open_Hihat_06.wav',
     clap:  '/Audio/Drums/VEH3_Claps_011.wav',
     big_lead: '/Audio/Leads/lead1.wav',
-    short_lead: '/Audio/Leads/lead2.wav'
+    short_lead: '/Audio/Leads/lead2.wav',
+    growl_bass: "/Audio/Basses/growl_bass.wav"
 
 };
 
@@ -16,4 +17,5 @@ export const DEFAULT_CHANNELS = [
   { id: 3, name: "Clap",  sampleMap: { C5: DRUM_SAMPLES.clap  } },
   { id: 4, name: "Big_lead", sampleMap: {C5: DRUM_SAMPLES.big_lead}},
   { id: 5, name: "Short_lead", sampleMap: {C5: DRUM_SAMPLES.short_lead}},
+  { id: 6, name: "Growl bass", sampleMap: {C5: DRUM_SAMPLES.growl_bass}},
 ];

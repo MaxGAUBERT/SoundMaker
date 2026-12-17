@@ -8,7 +8,6 @@ import { LuGrid2X2, LuGripVertical } from "react-icons/lu";
 import { FaClone, FaFileAudio, FaFill, FaVolumeMute, FaVolumeUp } from "react-icons/fa";
 import { getFXSlots, MAX_INSERT_SLOT } from "./FXChain/fxSettings";
 import { BiRename } from "react-icons/bi";
-import SoundGenerator from "./SoundGenerator/SoundGenerator";
 
 const iconButtonClass = "inline-grid size-7 shrink-0 place-items-center rounded! p-0! text-sm! hover:bg-gray-700 hover:text-white disabled:opacity-30";
 
@@ -417,10 +416,6 @@ export default function ChannelRack() {
             ))}
           </div>
         )}
-
-        <div>
-          <SoundGenerator />
-        </div>
       </div>
     </div>
   );
