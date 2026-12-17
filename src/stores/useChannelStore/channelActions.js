@@ -287,6 +287,24 @@ export const createChannelActions = (set, get) => ({
     });
   },
 
+  setGeneratedSample: (channelId, sampleUrl, projectRevision) => {
+    const { patterns, _mutate, projectRevision: currentRevision } = get();
+
+    if (currentRevision !== projectRevision) return false;
+    if (!patterns.some(p => p.ch.some(ch => ch.id === channelId))) return false;
+
+    _mutate({
+        patterns: patterns.map(pattern => ({
+            ...pattern,
+            ch: pattern.ch.map(channel =>
+                channel.id === channelId ? { ...channel, sampleUrl } : channel
+            ),
+        })),
+    });
+
+    return true;
+  },
+
   resetSamples: () => {
     get()._mutate({
       patterns: get().patterns.map(pattern => ({

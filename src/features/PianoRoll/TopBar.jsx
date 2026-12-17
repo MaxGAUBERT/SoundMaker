@@ -7,7 +7,6 @@ import { MdOutlineDeleteOutline } from "react-icons/md";
 import { LuPiano } from "react-icons/lu";
 import { useMenuActions } from "../../Contexts/system/MenuActionsContext";
 import { GrClear } from "react-icons/gr";
-import { usePianoRollNotes } from "../../hooks/piano/usePianoRollNotes";
 import { FaAngleUp } from "react-icons/fa";
 import { FaAngleDown } from "react-icons/fa";
 
