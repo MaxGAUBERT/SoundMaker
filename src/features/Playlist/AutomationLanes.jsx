@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { getAutomationDefinition, readAutomationValue } from "../FXChain/fxSettings";
+import { getAutomationDefinition, readAutomationValue, channelKey, MASTER } from "../FXChain/fxSettings";
 import { useChannelStore } from "../../stores/useChannelStore/useChannelStore";
 
 const clampRatio = value => Math.max(0, Math.min(1, value));
@@ -195,11 +195,13 @@ function AutomationCurve({ clip, definition, onCommit, onAddPoint }) {
   );
 }
 
-function AutomationClip({ clip, totalSteps, onCommit, onAddPoint, onDelete, onResize }) {
+function AutomationClip({ clip, totalSteps, channelName, onCommit, onAddPoint, onDelete, onResize }) {
   const [previewLength, setPreviewLength] = useState(null);
   const resizeRef = useRef(null);
   const definition = getAutomationDefinition(clip.target);
-  const label = [clip.target.effectName, clip.target.param].filter(Boolean).join(" · ");
+   const label = [channelName, clip.target.effectName, clip.target.param]
+    .filter(Boolean)
+    .join(" · ");
 
   function startResize(event) {
     if (event.button !== 0 || resizeRef.current) return;
@@ -330,6 +332,20 @@ export default function AutomationLanes({ automations, totalSteps, colors, onCom
   const addAutomationPoint = useChannelStore(s => s.addAutomationPoint);
   const deleteAutomationClip = useChannelStore(s => s.deleteAutomationClip);
   const resizeAutomationClip = useChannelStore(s => s.resizeAutomationClip);
+  //const channelName = useChannelStore(s => s.getCurrentChannel());
+  const patterns = useChannelStore(s => s.patterns);
+
+  const channelNames = useMemo(() => {
+    const names = new Map([[MASTER, "Master"]]);
+
+    for (const pattern of patterns) {
+      for (const channel of pattern.ch) {
+        names.set(channelKey(channel.id), channel.name);
+      }
+    }
+
+    return names;
+  }, [patterns]);
 
   return (
     <div className="flex shrink-0 border-b border-gray-700">
@@ -352,6 +368,7 @@ export default function AutomationLanes({ automations, totalSteps, colors, onCom
                 key={clip.id}
                 clip={clip}
                 totalSteps={totalSteps}
+                channelName={channelNames.get(clip.target.trackKey) ?? clip.target.trackKey}
                 onCommit={onCommit}
                 onAddPoint={addAutomationPoint}
                 onDelete={deleteAutomationClip}
