@@ -8,6 +8,14 @@ import {
     updateFXSettings,
 } from "../../features/FXChain/fxSettings";
 
+function getEndColumn(startStep, lengthSteps, playlistStepsPerColumn) {
+    const stepsPerColumn =
+        Number.isSafeInteger(playlistStepsPerColumn) && playlistStepsPerColumn > 0
+            ? playlistStepsPerColumn
+            : 16;
+
+    return Math.ceil((startStep + lengthSteps) / stepsPerColumn);
+}
 
 export const createFXActions = (get) => ({
     updateFXSlot: (channelId, slot) => {
@@ -36,45 +44,43 @@ export const createFXActions = (get) => ({
     },
 
     resizeAutomationClip: (clipId, requestedLength) => {
-    const { automations, pCols, width, _mutate, playlistStepsPerColumn} = get();
-    const clip = automations.find(item => item.id === clipId);
+        const { automations, pCols, playlistStepsPerColumn, _mutate } = get();
+        const clip = automations.find(item => item.id === clipId);
 
-    if (!clip || !Number.isSafeInteger(requestedLength)) return;
+        if (!clip || !Number.isSafeInteger(requestedLength)) return;
 
-    const definition = getAutomationDefinition(clip.target);
-    if (!definition) return;
+        const definition = getAutomationDefinition(clip.target);
+        if (!definition) return;
 
-    const isRamp = definition.automation === "ramp";
-    const lengthSteps = Math.max(2, requestedLength, clip.points.length);
-    if (lengthSteps === clip.lengthSteps) return;
+        const isRamp = definition.automation === "ramp";
+        const lengthSteps = Math.max(2, requestedLength, clip.points.length);
+        if (lengthSteps === clip.lengthSteps) return;
 
-    const oldEnd = Math.max(1, clip.points.at(-1)?.step ?? 0);
-    const newEnd = isRamp ? lengthSteps : lengthSteps - 1;
-    const points = [];
-    const endColumn = Math.ceil(
-    (startStep + lengthSteps) / playlistStepsPerColumn
-    );
+        const oldEnd = Math.max(1, clip.points.at(-1)?.step ?? 0);
+        const newEnd = isRamp ? lengthSteps : lengthSteps - 1;
+        const points = [];
 
-    for (const [index, point] of clip.points.entries()) {
-        const scaledStep = Math.round((point.step / oldEnd) * newEnd);
-        const firstFreeStep = (points.at(-1)?.step ?? -1) + 1;
-        const lastFreeStep = newEnd - (clip.points.length - 1 - index);
+        for (const [index, point] of clip.points.entries()) {
+            const scaledStep = Math.round((point.step / oldEnd) * newEnd);
+            const firstFreeStep = (points.at(-1)?.step ?? -1) + 1;
+            const lastFreeStep = newEnd - (clip.points.length - 1 - index);
 
-        points.push({
-            ...point,
-            step: Math.max(firstFreeStep, Math.min(lastFreeStep, scaledStep)),
+            points.push({
+                ...point,
+                step: Math.max(firstFreeStep, Math.min(lastFreeStep, scaledStep)),
+            });
+        }
+
+        const endColumn = getEndColumn(clip.startStep, lengthSteps, playlistStepsPerColumn);
+
+        _mutate({
+            automations: automations.map(item =>
+                item === clip ? { ...item, lengthSteps, points } : item
+            ),
+            pCols: Math.max(pCols, endColumn),
         });
-    }
-
-    _mutate({
-        automations: automations.map(item =>
-            item.id === clipId ? { ...item, lengthSteps, points } : item
-        ),
-        pCols: Math.max(pCols, endColumn),
-    });
     },
 
-    
     deleteAutomationClip: (clipId) => {
         const { automations, _mutate } = get();
         const remaining = automations.filter(clip => clip.id !== clipId);
@@ -99,7 +105,7 @@ export const createFXActions = (get) => ({
     },
 
     createAutomation: ({ trackKey, effectName, param, value, startStep }) => {
-        const { automations, fxTracks, patterns, pCols, width, _mutate, playlistStepsPerColumn } = get();
+        const { automations, fxTracks, patterns, pCols, playlistStepsPerColumn, _mutate } = get();
         const isVolume = param === "volume";
         const target = { trackKey, effectName: isVolume ? null : effectName, param };
         const definition = getAutomationDefinition(target);
@@ -118,7 +124,7 @@ export const createFXActions = (get) => ({
         const initial = readAutomationValue(definition, value);
         if (initial === undefined) return;
 
-        const lengthSteps = 32; //clip.lengthSteps;
+        const lengthSteps = 32;
         const lastPointStep = definition.automation === "ramp"
             ? lengthSteps
             : lengthSteps - 1;
@@ -134,11 +140,11 @@ export const createFXActions = (get) => ({
             ],
         };
 
-        const lastColumn = Math.ceil((startStep + lengthSteps) / width);
+        const endColumn = getEndColumn(startStep, lengthSteps, playlistStepsPerColumn);
 
         _mutate({
             automations: [...automations, clip],
-            pCols: Math.max(pCols, lastColumn),
+            pCols: Math.max(pCols, endColumn),
         });
     },
 

@@ -120,7 +120,7 @@ const PlaylistCell = memo(({
         border-b-gray-700
         ${cellPatternId
           ? `bg-gradient-to-b from-green-500 to-green-600 hover:from-green-400 hover:to-green-500
-             ${isSelected ? "ring-2 ring-blue-400 ring-inset" : ""}`
+             ${isSelected ? "ring-2 ring-green-400 ring-inset" : ""}`
           : "bg-gray-800 hover:bg-gray-700"}
       `}
       data-selected={isSelected}
