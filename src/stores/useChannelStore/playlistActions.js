@@ -1,8 +1,8 @@
 import { buildPlaylistTracks, PLAYLIST_COLS } from "./initialState";
 
 export function playlistMinimum(clips) {
-    let cols = 1;
-    let rows = 1;
+    let cols = 4;
+    let rows = 4;
 
     for (const clip of clips) {
         cols = Math.max(cols, clip.start + clip.length);
