@@ -36,7 +36,7 @@ export const createFXActions = (get) => ({
     },
 
     resizeAutomationClip: (clipId, requestedLength) => {
-    const { automations, pCols, width, _mutate } = get();
+    const { automations, pCols, width, _mutate, playlistStepsPerColumn} = get();
     const clip = automations.find(item => item.id === clipId);
 
     if (!clip || !Number.isSafeInteger(requestedLength)) return;
@@ -51,6 +51,9 @@ export const createFXActions = (get) => ({
     const oldEnd = Math.max(1, clip.points.at(-1)?.step ?? 0);
     const newEnd = isRamp ? lengthSteps : lengthSteps - 1;
     const points = [];
+    const endColumn = Math.ceil(
+    (startStep + lengthSteps) / playlistStepsPerColumn
+    );
 
     for (const [index, point] of clip.points.entries()) {
         const scaledStep = Math.round((point.step / oldEnd) * newEnd);
@@ -67,7 +70,7 @@ export const createFXActions = (get) => ({
         automations: automations.map(item =>
             item.id === clipId ? { ...item, lengthSteps, points } : item
         ),
-        pCols: Math.max(pCols, Math.ceil((clip.startStep + lengthSteps) / width)),
+        pCols: Math.max(pCols, endColumn),
     });
     },
 
@@ -96,7 +99,7 @@ export const createFXActions = (get) => ({
     },
 
     createAutomation: ({ trackKey, effectName, param, value, startStep }) => {
-        const { automations, fxTracks, patterns, pCols, width, _mutate } = get();
+        const { automations, fxTracks, patterns, pCols, width, _mutate, playlistStepsPerColumn } = get();
         const isVolume = param === "volume";
         const target = { trackKey, effectName: isVolume ? null : effectName, param };
         const definition = getAutomationDefinition(target);

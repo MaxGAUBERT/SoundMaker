@@ -332,7 +332,6 @@ export default function AutomationLanes({ automations, totalSteps, colors, onCom
   const addAutomationPoint = useChannelStore(s => s.addAutomationPoint);
   const deleteAutomationClip = useChannelStore(s => s.deleteAutomationClip);
   const resizeAutomationClip = useChannelStore(s => s.resizeAutomationClip);
-  //const channelName = useChannelStore(s => s.getCurrentChannel());
   const patterns = useChannelStore(s => s.patterns);
 
   const channelNames = useMemo(() => {

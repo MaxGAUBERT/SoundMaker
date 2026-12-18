@@ -217,9 +217,13 @@ export function TransportProvider({ children }) {
           nextStep = (step + 1) % patternLength;
         } else if (mode === "song") {
           for (const clip of clipsRef.current) {
-            const clipStart = clip.start * patternLength;
-            const clipEnd = clipStart + clip.length * patternLength;
-            if (step < clipStart || step >= clipEnd) continue;
+            const clipStart = clip.start * playlistStepsPerColumn;
+            const clipEnd = clipStart + clip.length * playlistStepsPerColumn;
+            if (step >= clipStart && step < clipEnd) {
+              const patternSteps = pat.steps ?? widthRef.current;
+              const localStep = (step - clipStart) % patternSteps;
+              playChannels(pat.ch, localStep, time);
+            }
 
             const pattern = currentPatterns.find(p => p.id === clip.patternId);
             if (!pattern) continue;

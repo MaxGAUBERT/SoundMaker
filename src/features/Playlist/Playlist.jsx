@@ -191,7 +191,8 @@ const Playlist = memo(() => {
   const clips = useChannelStore(s => s.clips);
   const automations = useChannelStore(s => s.automations);
   const updateAutomationPoint = useChannelStore(s => s.updateAutomationPoint);
-  const totalSteps = pCols * width;
+  const playlistStepsPerColumn = useChannelStore(s => s.playlistStepsPerColumn);
+  const totalSteps = pCols * playlistStepsPerColumn;
 
   const minimum = useMemo(() => playlistMinimum(clips), [clips]);
   const multiDrawing = useChannelStore(s => s.multiDrawing);
@@ -471,7 +472,7 @@ const Playlist = memo(() => {
             "--playlist-column-width": `calc((100% - var(--playlist-label-width)) / ${pCols})`,
           }}
         >
-          <Playhead step={currentStep} patternLength={width} isPlaying={isPlaying} />
+          <Playhead step={currentStep} patternLength={playlistStepsPerColumn} isPlaying={isPlaying} />
           {headerRow}
 
           <div className="overflow-auto max-h-30">
