@@ -1,7 +1,17 @@
-import React, { useMemo, useCallback, useState, useEffect, memo, useRef } from "react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { LuListMusic } from "react-icons/lu";
 import { RxWidth, RxHeight } from "react-icons/rx";
-import { playlistMinimum } from "../../stores/useChannelStore/playlistActions";
+import {
+  getMaxClipLength,
+  playlistMinimum,
+} from "../../stores/useChannelStore/playlistActions";
 import { useChannelStore } from "../../stores/useChannelStore/useChannelStore";
 import { useGlobalColorContext } from "../../Contexts/UI/GlobalColorContext";
 import { useTransport } from "../../Contexts/features/TransportContext";
@@ -16,6 +26,7 @@ const Playhead = memo(({ step, patternLength, isPlaying }) => {
   if (!isPlaying) return null;
 
   const progress = step / patternLength;
+
   return (
     <div
       className="absolute top-0 bottom-0 z-30 pointer-events-none bg-green-500/30"
@@ -84,55 +95,213 @@ const TrackLabel = memo(({ track, colorsComponent, renameTracks }) => {
 });
 
 const PlaylistCell = memo(({
-  cellPatternId,
-  cIdx,
-  rIdx,
+  clip,
+  column,
+  trackId,
   patternName,
   isSelected,
   placePattern,
   clearCell,
   openPatternInEditor,
+  onResize,
+  onResizePreview,
+  onMove,
+  onMovePreview,
+  maxLength,
 }) => {
-  const onClick = useCallback(event => {
-    if (event.detail <= 1) placePattern(rIdx, cIdx);
-  }, [placePattern, rIdx, cIdx]);
+  const resizeRef = useRef(null);
+  const moveRef = useRef(null);
 
-  const onContextMenu = useCallback(event => {
-    event.preventDefault();
-    clearCell(rIdx, cIdx);
-  }, [clearCell, rIdx, cIdx]);
+  function startMove(event) {
+    if (!clip || event.button !== 0 || !event.isPrimary || moveRef.current) return;
 
-  const onDoubleClick = useCallback(event => {
-    if (cellPatternId) {
-      event.stopPropagation();
-      openPatternInEditor(cellPatternId);
+    const grid = event.currentTarget.closest("[data-track-grid]");
+    if (!grid) return;
+
+    const rect = grid.getBoundingClientRect();
+    const columns = Number(grid.dataset.trackGrid);
+    if (rect.width <= 0 || columns < 1) return;
+
+    const column = Math.floor((event.clientX - rect.left) / (rect.width / columns));
+
+    moveRef.current = {
+      pointerId: event.pointerId,
+      columnOffset: column - clip.start,
+    };
+
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function getMoveDestination(event, drag) {
+    const grid = document
+      .elementFromPoint(event.clientX, event.clientY)
+      ?.closest("[data-track-grid][data-track-id]");
+
+    if (!grid) return null;
+
+    const rect = grid.getBoundingClientRect();
+    const columns = Number(grid.dataset.trackGrid);
+    if (rect.width <= 0 || columns < 1) return null;
+
+    const column = Math.floor((event.clientX - rect.left) / (rect.width / columns));
+    const start = column - drag.columnOffset;
+
+    if (start < 0 || start + clip.length > columns) return null;
+
+    return { track: Number(grid.dataset.trackId), start };
+  }
+
+  function moveClipPointer(event) {
+    const drag = moveRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+
+    const destination = getMoveDestination(event, drag);
+    onMovePreview(destination ? { ...destination, length: clip.length } : null);
+  }
+
+  function finishMove(event) {
+    const drag = moveRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+
+    const destination = getMoveDestination(event, drag);
+    moveRef.current = null;
+    onMovePreview(null);
+
+    if (destination) onMove(clip.id, destination);
+  }
+
+  function cancelMove(event) {
+    if (moveRef.current?.pointerId !== event.pointerId) return;
+
+    moveRef.current = null;
+    onMovePreview(null);
+  }
+
+  function startResize(event) {
+    if (event.button !== 0 || !event.isPrimary || resizeRef.current || maxLength < 1) {
+      return;
     }
-  }, [cellPatternId, openPatternInEditor]);
+
+    const grid = event.currentTarget.closest("[data-track-grid]");
+    if (!grid) return;
+
+    const rect = grid.getBoundingClientRect();
+    const columns = Number(grid.dataset.trackGrid);
+    const pixelsPerColumn = rect.width / columns;
+    if (!Number.isFinite(pixelsPerColumn) || pixelsPerColumn <= 0) return;
+
+    resizeRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX - rect.left,
+      startLength: clip.length,
+      pixelsPerColumn,
+      grid,
+    };
+
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function moveResize(event, commit) {
+    const drag = resizeRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+
+    const x = event.clientX - drag.grid.getBoundingClientRect().left;
+    const delta = Math.round((x - drag.startX) / drag.pixelsPerColumn);
+    const length = Math.max(1, Math.min(maxLength, drag.startLength + delta));
+
+    if (commit) {
+      resizeRef.current = null;
+      onResizePreview(null);
+
+      if (length !== drag.startLength) {
+        onResize(clip.id, length);
+      }
+    } else {
+      onResizePreview({ id: clip.id, start: clip.start, length });
+    }
+  }
+
+  function cancelResize(event) {
+    if (resizeRef.current?.pointerId !== event.pointerId) return;
+
+    resizeRef.current = null;
+    onResizePreview(null);
+  }
 
   return (
     <div
-      onClick={onClick}
-      onContextMenu={onContextMenu}
-      onDoubleClick={onDoubleClick}
+      onClick={event => {
+        if (event.detail <= 1) placePattern(trackId, column);
+      }}
+      onContextMenu={event => {
+        event.preventDefault();
+        clearCell(trackId, column);
+      }}
+      onDoubleClick={() => {
+        if (clip) openPatternInEditor(clip.patternId);
+      }}
+      style={{ gridColumn: `${column + 1} / span ${clip?.length ?? 1}` }}
       className={`
-        clip w-(--playlist-column-width) min-w-0 shrink-0 cursor-pointer border-r border-b transition-colors
-        ${cIdx % 4 === 0 ? "border-r-gray-500" : "border-r-gray-700"}
-        border-b-gray-700
-        ${cellPatternId
+        clip relative min-w-0 cursor-pointer border-r border-b border-b-gray-700 transition-colors
+        ${column % 4 === 0 ? "border-r-gray-500" : "border-r-gray-700"}
+        ${clip
           ? `bg-gradient-to-b from-green-500 to-green-600 hover:from-green-400 hover:to-green-500
-             ${isSelected ? "ring-2 ring-green-400 ring-inset" : ""}`
+             ${isSelected ? "ring-2 ring-blue-400 ring-inset" : ""}`
           : "bg-gray-800 hover:bg-gray-700"}
       `}
       data-selected={isSelected}
-      data-filled={!!cellPatternId}
+      data-filled={!!clip}
       title={patternName
         ? `${patternName} · Right-click to remove · Double-click to edit`
         : "Click to place a clip"}
     >
       {patternName && (
-        <div className="truncate px-1 pt-1 text-center text-xs font-semibold">
+        <div className="truncate pl-4 pt-1 pr-3 text-center text-xs font-semibold">
           {patternName}
         </div>
+      )}
+
+      {clip && (
+        <button
+          type="button"
+          aria-label={`Déplacer ${patternName}`}
+          title="Hold and move to a desired destination"
+          className="absolute inset-y-0 left-0 w-4 touch-none cursor-grab rounded-none! border-0! bg-black/25 p-0! active:cursor-grabbing"
+          onPointerDown={startMove}
+          onPointerMove={moveClipPointer}
+          onPointerUp={finishMove}
+          onPointerCancel={cancelMove}
+          onLostPointerCapture={cancelMove}
+          onClick={event => event.stopPropagation()}
+          onDoubleClick={event => event.stopPropagation()}
+        >
+          <span aria-hidden="true">⋮⋮</span>
+        </button>
+      )}
+
+      {clip && (
+        <button
+          type="button"
+          aria-label={`Redimensionner ${patternName}`}
+          title="Glisser pour redimensionner le clip"
+          className="absolute inset-y-0 right-0 w-3 touch-none cursor-ew-resize rounded-none! border-0! bg-black/25 p-0! hover:bg-black/50"
+          onPointerDown={startResize}
+          onPointerMove={event => moveResize(event, false)}
+          onPointerUp={event => moveResize(event, true)}
+          onPointerCancel={cancelResize}
+          onLostPointerCapture={cancelResize}
+          onClick={event => event.stopPropagation()}
+          onDoubleClick={event => event.stopPropagation()}
+          onKeyDown={event => {
+            if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+
+            event.preventDefault();
+            event.stopPropagation();
+
+            const delta = event.key === "ArrowLeft" ? -1 : 1;
+            onResize(clip.id, clip.length + delta);
+          }}
+        />
       )}
     </div>
   );
@@ -140,7 +309,6 @@ const PlaylistCell = memo(({
 
 const TrackRow = memo(({
   track,
-  rIdx,
   patternMap,
   currentPatternID,
   colorsComponent,
@@ -148,40 +316,88 @@ const TrackRow = memo(({
   clearCell,
   openPatternInEditor,
   renameTracks,
-}) => (
-  <div className="track flex min-h-8 flex-1 hover:bg-gray-800/50">
-    <TrackLabel
-      track={track}
-      colorsComponent={colorsComponent}
-      renameTracks={renameTracks}
-    />
+  onResize,
+  onMove,
+  onMovePreview,
+  movePreview,
+}) => {
+  const [resizePreview, setResizePreview] = useState(null);
 
-    {track.grid.map((clip, cIdx) => {
-      const pattern = patternMap[clip?.patternId];
-      const clipName = typeof clip?.name === "string" ? clip.name.trim() : "";
-      const patternName = typeof pattern?.name === "string" ? pattern.name.trim() : "";
+  const grid = useMemo(() => {
+    if (!resizePreview) return track.grid;
 
-      return (
-        <PlaylistCell
-          key={`${track.id}-${cIdx}`}
-          cellPatternId={clip?.patternId}
-          cIdx={cIdx}
-          rIdx={rIdx}
-          patternName={clip ? clipName || patternName || `P${clip.patternId}` : null}
-          isSelected={clip?.patternId === currentPatternID}
-          placePattern={placePattern}
-          clearCell={clearCell}
-          openPatternInEditor={openPatternInEditor}
-        />
-      );
-    })}
-  </div>
-));
+    const original = track.grid[resizePreview.start];
+    if (original?.id !== resizePreview.id) return track.grid;
+
+    const maxLength = getMaxClipLength(original, track.grid, track.grid.length);
+    if (!maxLength) return track.grid;
+
+    const length = Math.min(resizePreview.length, maxLength);
+    const next = track.grid.map(clip => clip?.id === resizePreview.id ? null : clip);
+    next.fill({ ...original, length }, original.start, original.start + length);
+    return next;
+  }, [track.grid, resizePreview]);
+
+  return (
+    <div className="track flex min-h-8 flex-1 hover:bg-gray-800/50">
+      <TrackLabel
+        track={track}
+        colorsComponent={colorsComponent}
+        renameTracks={renameTracks}
+      />
+
+      <div
+        className="relative grid min-w-0 flex-1"
+        data-track-grid={grid.length}
+        data-track-id={track.id}
+        style={{ gridTemplateColumns: `repeat(${grid.length}, minmax(0, 1fr))` }}
+      >
+        {grid.map((clip, column) => {
+          // Un clip couvrant plusieurs colonnes se dessine depuis sa première colonne.
+          if (clip && column !== clip.start) return null;
+
+          const pattern = patternMap[clip?.patternId];
+          const clipName = typeof clip?.name === "string" ? clip.name.trim() : "";
+          const patternName = typeof pattern?.name === "string" ? pattern.name.trim() : "";
+
+          return (
+            <PlaylistCell
+              key={clip ? `clip-${clip.id}` : `empty-${column}`}
+              clip={clip}
+              column={column}
+              trackId={track.id}
+              patternName={clip ? clipName || patternName || `P${clip.patternId}` : null}
+              isSelected={clip?.patternId === currentPatternID}
+              placePattern={placePattern}
+              clearCell={clearCell}
+              openPatternInEditor={openPatternInEditor}
+              onResize={onResize}
+              onResizePreview={setResizePreview}
+              maxLength={clip ? getMaxClipLength(clip, track.grid, track.grid.length) : 0}
+              onMove={onMove}
+              onMovePreview={onMovePreview}
+            />
+          );
+        })}
+
+        {movePreview && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 z-10 rounded border border-violet-300 bg-violet-500/40"
+            style={{
+              left: `${(movePreview.start / grid.length) * 100}%`,
+              width: `${(movePreview.length / grid.length) * 100}%`,
+            }}
+          />
+        )}
+      </div>
+    </div>
+  );
+});
 
 const Playlist = memo(() => {
   const patterns = useChannelStore(s => s.patterns);
   const setCurrentPatternID = useChannelStore(s => s.setCurrentPatternID);
-  const width = useChannelStore(s => s.width);
   const pCols = useChannelStore(s => s.pCols);
   const pRows = useChannelStore(s => s.pRows);
   const playlistTracks = useChannelStore(s => s.playlistTracks);
@@ -191,8 +407,12 @@ const Playlist = memo(() => {
   const clips = useChannelStore(s => s.clips);
   const automations = useChannelStore(s => s.automations);
   const updateAutomationPoint = useChannelStore(s => s.updateAutomationPoint);
-  const playlistStepsPerColumn = useChannelStore(s => s.playlistStepsPerColumn);
+  const playlistStepsPerColumn = useChannelStore(s => s.playlistStepsPerColumn) ?? 16;
   const totalSteps = pCols * playlistStepsPerColumn;
+
+  const moveClip = useChannelStore(s => s.moveClip);
+  const [movePreview, setMovePreview] = useState(null);
+  const resizeClip = useChannelStore(s => s.resizeClip);
 
   const minimum = useMemo(() => playlistMinimum(clips), [clips]);
   const multiDrawing = useChannelStore(s => s.multiDrawing);
@@ -247,14 +467,14 @@ const Playlist = memo(() => {
     setPlacementError("");
   }, []);
 
-  const placePattern = useCallback((rIdx, cIdx) => {
+  const placePattern = useCallback((row, column) => {
     if (!isPlacing) {
       const place = multiDrawing ? placeSomeClips : placePatternRaw;
-      place(rIdx, cIdx, selectedPatternId);
+      place(row, column, selectedPatternId);
       return;
     }
 
-    if (placeCapturedClips(rIdx, cIdx)) {
+    if (placeCapturedClips(row, column)) {
       changeCapturePlacement(false);
     } else {
       setPlacementError("Placement impossible ici. Essaie une autre cellule.");
@@ -301,6 +521,7 @@ const Playlist = memo(() => {
       clearTimeout(holdTimer.current);
       stopSelection();
     };
+
     document.addEventListener("mouseup", stop);
 
     return () => {
@@ -314,7 +535,10 @@ const Playlist = memo(() => {
 
     return (
       <div
-        style={{ borderColor: colorsComponent.Border, backgroundColor: colorsComponent.Background }}
+        style={{
+          borderColor: colorsComponent.Border,
+          backgroundColor: colorsComponent.Background,
+        }}
         className="ruler sticky top-0 z-20 flex shrink-0 border-b"
         title="Click to play · Hold and drag to select · Double-click to clear selection"
       >
@@ -353,14 +577,20 @@ const Playlist = memo(() => {
             >
               {isColStart ? col + 1 : ""}
               {isColSel && (
-                <div className="absolute bottom-0 left-0 right-0 bg-red-500" style={{ height: 2 }} />
+                <div
+                  className="absolute bottom-0 left-0 right-0 bg-red-500"
+                  style={{ height: 2 }}
+                />
               )}
             </div>
           );
         })}
       </div>
     );
-  }, [pCols, selectedIds, colorsComponent, startSelection, setSelection, clearSelection, playFromColumn]);
+  }, [
+    pCols, selectedIds, colorsComponent, startSelection,
+    setSelection, clearSelection, playFromColumn,
+  ]);
 
   const patternMap = useMemo(() => {
     const map = Object.create(null);
@@ -371,7 +601,10 @@ const Playlist = memo(() => {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div
-        style={{ backgroundColor: colorsComponent.Background, borderColor: colorsComponent.Border }}
+        style={{
+          backgroundColor: colorsComponent.Background,
+          borderColor: colorsComponent.Border,
+        }}
         className="toolbar playlist-bar"
       >
         <h2 style={{ color: colorsComponent.Text }} className="text-sm font-semibold">
@@ -412,7 +645,10 @@ const Playlist = memo(() => {
           <span className="min-w-6 text-right tabular-nums">{pRows}</span>
         </label>
 
-        <div aria-label="Patterns" className="flex min-w-16 flex-[2] items-center gap-1 overflow-x-auto py-0.5">
+        <div
+          aria-label="Patterns"
+          className="flex min-w-16 flex-[2] items-center gap-1 overflow-x-auto py-0.5"
+        >
           {patterns.map(pattern => (
             <button
               key={pattern.id}
@@ -472,25 +708,31 @@ const Playlist = memo(() => {
             "--playlist-column-width": `calc((100% - var(--playlist-label-width)) / ${pCols})`,
           }}
         >
-          <Playhead step={currentStep} patternLength={playlistStepsPerColumn} isPlaying={isPlaying} />
+          <Playhead
+            step={currentStep}
+            patternLength={playlistStepsPerColumn}
+            isPlaying={isPlaying}
+          />
+
           {headerRow}
 
           <div className="overflow-auto max-h-30">
-
-          <AutomationLanes
-            automations={automations}
-            totalSteps={totalSteps}
-            colors={colorsComponent}
-            onCommit={updateAutomationPoint}
-          />
-
+            <AutomationLanes
+              automations={automations}
+              totalSteps={totalSteps}
+              colors={colorsComponent}
+              onCommit={updateAutomationPoint}
+            />
           </div>
 
-          {tracksWithGrid.map((track, rIdx) => (
+          {tracksWithGrid.map(track => (
             <TrackRow
               key={track.id}
               track={track}
-              rIdx={rIdx}
+              onMove={moveClip}
+              onMovePreview={setMovePreview}
+              movePreview={movePreview?.track === track.id ? movePreview : null}
+              onResize={resizeClip}
               patternMap={patternMap}
               currentPatternID={currentPatternID}
               colorsComponent={colorsComponent}

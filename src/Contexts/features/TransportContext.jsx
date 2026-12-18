@@ -1,10 +1,10 @@
 import {
   createContext,
-  useContext,
-  useRef,
-  useReducer,
-  useEffect,
   useCallback,
+  useContext,
+  useEffect,
+  useReducer,
+  useRef,
 } from "react";
 import * as Tone from "tone";
 import { useChannels } from "./ChannelProvider";
@@ -25,8 +25,13 @@ import {
 const TransportContext = createContext();
 const RESET_TRANSPORT = Symbol("reset transport");
 
+function getPlaylistStepsPerColumn() {
+  return useChannelStore.getState().playlistStepsPerColumn ?? 16;
+}
+
 function makeTransportState(defaultBpm) {
   const bpm = typeof defaultBpm === "string" ? Number(defaultBpm) : defaultBpm;
+
   if (!Number.isFinite(bpm) || bpm <= 0) return { ...initialState };
 
   return transportReducer(initialState, {
@@ -45,20 +50,18 @@ export function TransportProvider({ children }) {
   const defaultBpm = settings?.bpm;
 
   const [state, dispatch] = useReducer(
-    (current, action) =>
-      action.type === RESET_TRANSPORT
-        ? makeTransportState(action.payload)
-        : transportReducer(current, action),
+    (current, action) => action.type === RESET_TRANSPORT
+      ? makeTransportState(action.payload)
+      : transportReducer(current, action),
     defaultBpm,
-    makeTransportState,
+    makeTransportState
   );
 
   const { patterns, currentPatternID, width } = useChannels();
-  const clips = useChannelStore(s => s.clips);
-  const pCols = useChannelStore(s => s.pCols);
-  const isSelecting = useChannelStore(s => s.isSelecting);
-  const startSelection = useChannelStore(s => s.startSelection);
-  const selectionEnd = useChannelStore(s => s.selectionEnd);
+  const clips = useChannelStore(store => store.clips);
+  const isSelecting = useChannelStore(store => store.isSelecting);
+  const startSelection = useChannelStore(store => store.startSelection);
+  const selectionEnd = useChannelStore(store => store.selectionEnd);
 
   const loopRef = useRef(null);
   const metronomeSynthRef = useRef(null);
@@ -70,22 +73,28 @@ export function TransportProvider({ children }) {
   const patternsRef = useRef(patterns);
   const currentPatternIDRef = useRef(currentPatternID);
   const clipsRef = useRef(clips);
-  const pColsRef = useRef(pCols);
   const isSelectingRef = useRef(isSelecting);
   const startSelRef = useRef(startSelection);
   const endSelRef = useRef(selectionEnd);
 
-  useEffect(() => { modeRef.current = state.mode; }, [state.mode]);
-  useEffect(() => { widthRef.current = width; }, [width]);
-  useEffect(() => { patternsRef.current = patterns; }, [patterns]);
-  useEffect(() => { currentPatternIDRef.current = currentPatternID; }, [currentPatternID]);
-  useEffect(() => { clipsRef.current = clips; }, [clips]);
-  useEffect(() => { pColsRef.current = pCols; }, [pCols]);
-  useEffect(() => { isSelectingRef.current = isSelecting; }, [isSelecting]);
-  useEffect(() => { startSelRef.current = startSelection; }, [startSelection]);
-  useEffect(() => { endSelRef.current = selectionEnd; }, [selectionEnd]);
+  useEffect(() => {
+    modeRef.current = state.mode;
+  }, [state.mode]);
 
-  // Un sampler par canal et URL, partagé entre les patterns.
+  useEffect(() => {
+    widthRef.current = width;
+    patternsRef.current = patterns;
+    currentPatternIDRef.current = currentPatternID;
+  }, [width, patterns, currentPatternID]);
+
+  useEffect(() => {
+    clipsRef.current = clips;
+    isSelectingRef.current = isSelecting;
+    startSelRef.current = startSelection;
+    endSelRef.current = selectionEnd;
+  }, [clips, isSelecting, startSelection, selectionEnd]);
+
+  // Les samplers d'un même canal et d'une même URL sont partagés entre les patterns.
   useEffect(() => {
     const previous = samplersRef.current;
     const next = new Map();
@@ -105,7 +114,10 @@ export function TransportProvider({ children }) {
         let entry = previous.get(id)?.get(sampleUrl);
         if (!entry) {
           const sampler = new Tone.Sampler({ urls: { C5: sampleUrl } });
-          entry = { sampler, disconnectFX: connectFXSource(sampler, id) };
+          entry = {
+            sampler,
+            disconnectFX: connectFXSource(sampler, id),
+          };
         }
 
         byUrl.set(sampleUrl, entry);
@@ -125,6 +137,7 @@ export function TransportProvider({ children }) {
     for (const byUrl of samplersRef.current.values()) {
       for (const entry of byUrl.values()) disposeSampler(entry);
     }
+
     samplersRef.current.clear();
   }, []);
 
@@ -144,24 +157,22 @@ export function TransportProvider({ children }) {
   function playChannels(channels, localStep, time) {
     for (const channel of channels) {
       const sampler = samplersRef.current
-        .get(channel.id)
-        ?.get(channel.sampleUrl)
-        ?.sampler;
+        .get(channel.id)?.get(channel.sampleUrl)?.sampler;
 
       if (!sampler?.loaded) continue;
 
-      for (const note of channel.pianoData ?? []) {
-        if (note.start !== localStep) continue;
+      if (channel.pianoData?.length) {
+        for (const note of channel.pianoData) {
+          if (note.start !== localStep) continue;
 
-        const duration = Tone.Time(channel.duration).toSeconds() * note.length;
-        if (channel.muted) return;
-        sampler.triggerAttackRelease(rowToNoteName(note.row), duration, time);
+          const pitch = rowToNoteName(note.row);
+          const duration = Tone.Time(channel.duration).toSeconds() * note.length;
+          sampler.triggerAttackRelease(pitch, duration, time);
+        }
       }
 
       if (channel.grid?.[localStep] && !channel.muted) {
         sampler.triggerAttackRelease("C5", channel.duration, time);
-      } else if (channel.muted) {
-        return;
       }
     }
   }
@@ -173,14 +184,10 @@ export function TransportProvider({ children }) {
       loopRef.current?.stop();
       loopRef.current?.dispose();
       loopRef.current = null;
-
       stopAutomations();
       transport.stop();
       transport.cancel();
       transport.position = 0;
-
-      stepIndexRef.current = 0;
-      dispatch({ type: TRANSPORT_ACTIONS.SET_CURRENT_STEP, payload: 0 });
     };
 
     if (!state.isPlaying) {
@@ -196,62 +203,61 @@ export function TransportProvider({ children }) {
 
       loopRef.current = new Tone.Loop(time => {
         const mode = modeRef.current;
-        const patternLength = widthRef.current;
         const step = stepIndexRef.current;
-        const currentPatterns = patternsRef.current;
-
+        const width = widthRef.current;
         const automations = mode === "song"
-          ? (useChannelStore.getState().automations ?? [])
+          ? useChannelStore.getState().automations ?? []
           : [];
 
         applyAutomations(automations, step, time, Tone.Time("16n").toSeconds());
 
-        let nextStep;
+        let nextStep = step + 1;
 
         if (mode === "pattern") {
-          const localStep = step % patternLength;
-          const pattern = currentPatterns.find(p => p.id === currentPatternIDRef.current);
+          const pattern = patternsRef.current.find(
+            item => item.id === currentPatternIDRef.current
+          );
 
-          if (pattern) playChannels(pattern.ch, localStep, time);
+          if (pattern) {
+            playChannels(pattern.ch, step % width, time);
+          }
 
-          nextStep = (step + 1) % patternLength;
-        } else if (mode === "song") {
+          nextStep %= width;
+        }
+
+        if (mode === "song") {
+          const playlistStepsPerColumn = getPlaylistStepsPerColumn();
+
           for (const clip of clipsRef.current) {
             const clipStart = clip.start * playlistStepsPerColumn;
             const clipEnd = clipStart + clip.length * playlistStepsPerColumn;
-            if (step >= clipStart && step < clipEnd) {
-              const patternSteps = pat.steps ?? widthRef.current;
-              const localStep = (step - clipStart) % patternSteps;
-              playChannels(pat.ch, localStep, time);
-            }
 
-            const pattern = currentPatterns.find(p => p.id === clip.patternId);
+            if (step < clipStart || step >= clipEnd) continue;
+
+            const pattern = patternsRef.current.find(item => item.id === clip.patternId);
             if (!pattern) continue;
 
+            const patternLength = pattern.steps > 0 ? pattern.steps : width;
             const localStep = (step - clipStart) % patternLength;
-
             playChannels(pattern.ch, localStep, time);
           }
-
-          nextStep = step + 1;
 
           const selectionStart = startSelRef.current;
           const selectionEnd = endSelRef.current;
 
           if (isSelectingRef.current && selectionStart !== null && selectionEnd !== null) {
-            const loopEnd = (selectionEnd + 1) * patternLength;
+            const loopStart = selectionStart * playlistStepsPerColumn;
+            const loopEnd = (selectionEnd + 1) * playlistStepsPerColumn;
 
-            if (nextStep >= loopEnd) {
-              nextStep = selectionStart * patternLength;
-            }
+            if (nextStep >= loopEnd) nextStep = loopStart;
           }
-        } else {
-          return;
         }
 
         stepIndexRef.current = nextStep;
 
-        Tone.getDraw().schedule(() => {
+        Tone.Draw.schedule(() => {
+          if (cancelled) return;
+
           dispatch({
             type: TRANSPORT_ACTIONS.SET_CURRENT_STEP,
             payload: nextStep,
@@ -283,13 +289,19 @@ export function TransportProvider({ children }) {
     dispatch({ type: TRANSPORT_ACTIONS.PAUSE });
   }, []);
 
+  const setCurrentStep = useCallback(step => {
+    stepIndexRef.current = step;
+    dispatch({ type: TRANSPORT_ACTIONS.SET_CURRENT_STEP, payload: step });
+  }, []);
+
   const stop = useCallback(() => {
-    stepIndexRef.current = isSelecting && startSelection !== null
-      ? startSelection * widthRef.current
+    const step = modeRef.current === "song" && isSelecting && startSelection !== null
+      ? startSelection * getPlaylistStepsPerColumn()
       : 0;
 
     dispatch({ type: TRANSPORT_ACTIONS.STOP });
-  }, [isSelecting, startSelection]);
+    setCurrentStep(step);
+  }, [isSelecting, startSelection, setCurrentStep]);
 
   const toggleMetronome = useCallback(() => {
     dispatch({ type: TRANSPORT_ACTIONS.TOGGLE_METRONOME });
@@ -301,32 +313,26 @@ export function TransportProvider({ children }) {
 
   const setBpm = useCallback(value => {
     const bpm = typeof value === "string" ? Number(value) : value;
+
     if (Number.isFinite(bpm) && bpm > 0) {
       dispatch({ type: TRANSPORT_ACTIONS.SET_BPM, payload: bpm });
     }
   }, []);
 
   const setMode = useCallback(mode => {
+    modeRef.current = mode;
     dispatch({ type: TRANSPORT_ACTIONS.SET_MODE, payload: mode });
   }, []);
 
-  const setCurrentStep = useCallback(step => {
-    stepIndexRef.current = step;
-    dispatch({ type: TRANSPORT_ACTIONS.SET_CURRENT_STEP, payload: step });
-  }, []);
-
   const playFromColumn = useCallback(columnIndex => {
-    if (
-      !Number.isInteger(columnIndex) ||
-      columnIndex < 0 ||
-      columnIndex >= pColsRef.current
-    ) {
+    const { pCols } = useChannelStore.getState();
+
+    if (!Number.isInteger(columnIndex) || columnIndex < 0 || columnIndex >= pCols) {
       return;
     }
 
-    modeRef.current = "song";
     setMode("song");
-    setCurrentStep(columnIndex * widthRef.current);
+    setCurrentStep(columnIndex * getPlaylistStepsPerColumn());
     play();
   }, [setMode, setCurrentStep, play]);
 
@@ -397,12 +403,20 @@ export function TransportProvider({ children }) {
     reset,
   };
 
-  return <TransportContext.Provider value={value}>{children}</TransportContext.Provider>;
+  return (
+    <TransportContext.Provider value={value}>
+      {children}
+    </TransportContext.Provider>
+  );
 }
 
 export function useTransport() {
   const context = useContext(TransportContext);
-  if (!context) throw new Error("useTransport must be used within a TransportProvider");
+
+  if (!context) {
+    throw new Error("useTransport must be used within a TransportProvider");
+  }
+
   return context;
 }
 

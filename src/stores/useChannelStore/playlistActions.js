@@ -1,243 +1,306 @@
-import { buildPlaylistTracks } from "./initialState";
+import { buildPlaylistTracks, PLAYLIST_COLS } from "./initialState";
 
 export function playlistMinimum(clips) {
-  let cols = 8;
-  let rows = 4;
-  for (const clip of clips) {
-    cols = Math.max(cols, clip.start + clip.length);
-    rows = Math.max(rows, clip.track + 1);
-  }
-  return { cols: Math.min(cols, 128), rows: Math.min(rows, 32) };
+    let cols = 1;
+    let rows = 1;
+
+    for (const clip of clips) {
+        cols = Math.max(cols, clip.start + clip.length);
+        rows = Math.max(rows, clip.track + 1);
+    }
+
+    return { cols, rows };
+}
+
+export function getMaxClipLength(clip, clips, pCols) {
+    let end = pCols;
+
+    for (const other of clips) {
+        if (!other || other.id === clip.id || other.track !== clip.track) continue;
+        if (other.start + other.length <= clip.start) continue;
+
+        end = Math.min(end, other.start);
+    }
+
+    return Math.max(0, end - clip.start);
 }
 
 export const createPlaylistActions = (set, get) => ({
-  getTrackGrid: row =>
-  get().getTrackClips(row).map(clip => clip?.patternId ?? null),
+    getTrackGrid: row => get().getTrackClips(row).map(clip => clip?.patternId ?? null),
 
-  getTrackClips: row => {
-    const { clips, pCols } = get();
-    const grid = Array(pCols).fill(null);
+    getTrackClips: row => {
+        const { clips, pCols } = get();
+        const grid = Array(pCols).fill(null);
 
-    for (const clip of clips) {
-      if (clip.track !== row) continue;
-      const start = Math.max(0, clip.start);
-      const end = Math.min(pCols, clip.start + clip.length);
-      for (let col = start; col < end; col++) grid[col] = clip;
-    }
+        for (const clip of clips) {
+            if (clip.track !== row) continue;
 
-    return grid;
-  },
- 
+            const start = Math.max(0, clip.start);
+            const end = Math.min(pCols, clip.start + clip.length);
 
-  // Navigation et outils de placement
+            for (let col = start; col < end; col++) grid[col] = clip;
+        }
 
-  setSelectedPatternId: id => set({ selectedPatternId: id }),
+        return grid;
+    },
 
-  setNumberOfClipsToPlace: count => {
-    if (Number.isInteger(count) && count >= 1 && count <= 128) {
-      set({ numberOfClipsToPlace: count });
-    }
-  },
+    setSelectedPatternId: id => set({ selectedPatternId: id }),
 
-  setMultiDrawing: enabled => set({ multiDrawing: enabled }),
+    setNumberOfClipsToPlace: count => {
+        if (Number.isInteger(count) && count >= 1 && count <= 128) {
+            set({ numberOfClipsToPlace: count });
+        }
+    },
 
-  // FX Chain
+    setMultiDrawing: enabled => set({ multiDrawing: enabled }),
 
-  placeClip: (track, colIdx, patternId) =>
-    get().placeSomeClips(track, colIdx, patternId, 1),
+    placeClip: (track, colIdx, patternId) =>
+        get().placeSomeClips(track, colIdx, patternId, 1),
 
-  placeSomeClips: (track, colIdx, patternId, count = get().numberOfClipsToPlace) => {
-    const { clips, patterns, selectedPatternId, pRows, pCols } = get();
-    const id = patternId ?? selectedPatternId;
+    placeSomeClips: (track, colIdx, patternId, count = get().numberOfClipsToPlace) => {
+        const { clips, patterns, selectedPatternId, pRows, pCols } = get();
+        const id = patternId ?? selectedPatternId;
 
-    if (!patterns.some(pattern => pattern.id === id)) return false;
+        if (!patterns.some(pattern => pattern.id === id)) return false;
 
-    if (
-      !Number.isInteger(track) || track < 0 || track >= pRows ||
-      !Number.isInteger(colIdx) || colIdx < 0 ||
-      !Number.isInteger(count) || count < 1 || colIdx + count > pCols
-    ) {
-      return false;
-    }
+        if (
+            !Number.isInteger(track) || track < 0 || track >= pRows ||
+            !Number.isInteger(colIdx) || colIdx < 0 ||
+            !Number.isInteger(count) || count < 1 || colIdx + count > pCols
+        ) {
+            return false;
+        }
 
-    const end = colIdx + count;
-    const occupied = clips.some(clip =>
-      clip.track === track &&
-      clip.start < end &&
-      clip.start + clip.length > colIdx
-    );
-    if (occupied) return false;
+        const end = colIdx + count;
+        if (clips.some(clip =>
+            clip.track === track &&
+            clip.start < end &&
+            clip.start + clip.length > colIdx
+        )) {
+            return false;
+        }
 
-    let nextId = Date.now();
-    for (const clip of clips) {
-      if (Number.isSafeInteger(clip.id)) nextId = Math.max(nextId, clip.id + 1);
-    }
+        let nextId = Date.now();
+        for (const clip of clips) {
+            if (Number.isSafeInteger(clip.id)) nextId = Math.max(nextId, clip.id + 1);
+        }
 
-    const batch = Array.from({ length: count }, (_, offset) => ({
-      id: nextId + offset,
-      patternId: id,
-      track,
-      start: colIdx + offset,
-      length: 1,
-    }));
+        const batch = Array.from({ length: count }, (_, offset) => ({
+            id: nextId + offset,
+            patternId: id,
+            track,
+            start: colIdx + offset,
+            length: 1,
+        }));
 
-    get()._mutate({ clips: [...clips, ...batch] });
-    return true;
-  },
+        get()._mutate({ clips: [...clips, ...batch] });
+        return true;
+    },
 
-  resizeClip: (clipId, newLength) => {
-    const { clips } = get();
-    if (!clips.some(clip => clip.id === clipId)) return;
+    resizeClip: (clipId, requestedLength) => {
+        const { clips, pCols } = get();
+        const clip = clips.find(item => item.id === clipId);
+        if (!clip || !Number.isSafeInteger(requestedLength)) return false;
 
-    get()._mutate({
-      clips: clips.map(clip => clip.id !== clipId ? clip : { ...clip, length: newLength }),
-    });
-  },
+        const maxLength = getMaxClipLength(clip, clips, pCols);
+        if (maxLength < 1) return false;
 
-  removeClip: (track, colIdx) => {
-    const { clips } = get();
+        const length = Math.max(1, Math.min(requestedLength, maxLength));
+        if (length === clip.length) return false;
 
-    get()._mutate({
-      clips: clips.filter(clip => !(clip.start === colIdx && clip.track === track)),
-    });
-  },
+        get()._mutate({
+            clips: clips.map(item => item === clip ? { ...item, length } : item),
+        });
 
-  clearPlaylist: () => {
-    get()._mutate({ clips: [] });
-  },
+        return true;
+    },
 
-  // Pattern Picker
+    moveClip: (clipId, destination) => {
+      const { clips, pRows, pCols } = get();
+      const clip = clips.find(item => item.id === clipId);
+      if (!clip || !destination) return false;
 
-  handleCaptureClips: () => {
-      const { clips, isSelecting, startSelection, selectionEnd } = get();
-      const hasSelection =
-          isSelecting && startSelection !== null && selectionEnd !== null;
+      const { track, start } = destination;
+      if (!Number.isInteger(track) || !Number.isInteger(start)) return false;
 
-      const selection = hasSelection
-          ? clips.filter(clip =>
-              clip.start <= selectionEnd &&
-              clip.start + clip.length > startSelection
-          )
-          : clips;
+      const end = start + clip.length;
 
-      if (selection.length === 0) return false;
-
-      const originTrack = Math.min(...selection.map(clip => clip.track));
-      const originColumn = Math.min(...selection.map(clip => clip.start));
-
-      set({
-          capturedClips: selection.map(({ patternId, track, start, length, name }) => ({
-              patternId,
-              trackOffset: track - originTrack,
-              columnOffset: start - originColumn,
-              length,
-              ...(typeof name === "string" ? { name } : {}),
-          })),
-      });
-
-      return true;
-  },
-
-  placeCapturedClips: (track, colIdx) => {
-      const { capturedClips, clips, patterns, pRows, pCols } = get();
-
-      if (!capturedClips?.length || !Number.isInteger(track) || !Number.isInteger(colIdx)) {
+      if (track < 0 || track >= pRows || start < 0 || end > pCols) {
           return false;
       }
 
-      const placement = capturedClips.map(({
-          patternId, trackOffset, columnOffset, length, name,
-      }) => ({
-          patternId,
-          track: track + trackOffset,
-          start: colIdx + columnOffset,
-          length,
-          ...(typeof name === "string" ? { name } : {}),
-      }));
+      if (track === clip.track && start === clip.start) return false;
 
-      const patternIds = new Set(patterns.map(pattern => pattern.id));
-      const blocked = placement.some(clip =>
-          clip.track < 0 ||
-          clip.track >= pRows ||
-          clip.start < 0 ||
-          clip.start + clip.length > pCols ||
-          !patternIds.has(clip.patternId) ||
-          clips.some(existing =>
-              existing.track === clip.track &&
-              existing.start < clip.start + clip.length &&
-              clip.start < existing.start + existing.length
-          )
+      const overlaps = clips.some(other =>
+          other.id !== clipId &&
+          other.track === track &&
+          start < other.start + other.length &&
+          other.start < end
       );
 
-      if (blocked) return false;
-
-      let nextId = Date.now();
-      for (const clip of clips) {
-          if (Number.isSafeInteger(clip.id)) nextId = Math.max(nextId, clip.id + 1);
-      }
+      if (overlaps) return false;
 
       get()._mutate({
-          clips: [...clips, ...placement.map(clip => ({ ...clip, id: nextId++ }))],
+          clips: clips.map(item =>
+              item.id === clipId ? { ...item, track, start } : item
+          ),
       });
 
       return true;
-  },
+    },
+    removeClip: (track, colIdx) => {
+        const { clips } = get();
 
-  // Dimensions
+        get()._mutate({
+            clips: clips.filter(clip => !(clip.start === colIdx && clip.track === track)),
+        });
+    },
 
-  setPWidth: value => get().setPCols(value),
-  setPHeight: value => get().setPRows(value),
+    clearPlaylist: () => {
+        get()._mutate({ clips: [] });
+    },
 
-  setPCols: value => {
-    const { clips, pCols } = get();
-    if (!Number.isInteger(value)) return;
-    const cols = Math.max(value, playlistMinimum(clips).cols);
-    if (cols !== pCols) get()._mutate({ pCols: cols });
-  },
+    clearAllCells: () => get().clearPlaylist(),
 
-  setPRows: value => {
-    const { clips, pRows, playlistTracks } = get();
-    if (!Number.isInteger(value)) return;
-    const rows = Math.max(value, playlistMinimum(clips).rows);
-    if (rows === pRows) return;
-    get()._mutate({
-      pRows: rows,
-      playlistTracks: buildPlaylistTracks(rows, playlistTracks),
-    });
-  },
+    handleCaptureClips: () => {
+        const { clips, isSelecting, startSelection, selectionEnd } = get();
+        const hasSelection =
+            isSelecting && startSelection !== null && selectionEnd !== null;
 
-  // Canaux
+        const selection = hasSelection
+            ? clips.filter(clip =>
+                clip.start <= selectionEnd &&
+                clip.start + clip.length > startSelection
+            )
+            : clips;
 
-  renameTrack: (trackId, newName) => {
-    get()._mutate({
-      playlistTracks: get().playlistTracks.map(track =>
-        track.id !== trackId ? track : { ...track, name: newName }
-      ),
-    });
-  },
+        if (selection.length === 0) return false;
 
-  setSelection: (start, end) => {
-    const first = Math.min(start, end);
-    const last = Math.max(start, end);
+        const originTrack = Math.min(...selection.map(clip => clip.track));
+        const originColumn = Math.min(...selection.map(clip => clip.start));
 
-    set({
-      isDragging: true,
-      isSelecting: true,
-      startSelection: first,
-      selectionEnd: last,
-      selectedIds: Array.from({ length: last - first + 1 }, (_, i) => first + i),
-    });
-  },
+        set({
+            capturedClips: selection.map(({ patternId, track, start, length, name }) => ({
+                patternId,
+                trackOffset: track - originTrack,
+                columnOffset: start - originColumn,
+                length,
+                ...(typeof name === "string" ? { name } : {}),
+            })),
+        });
 
-  stopSelection: () => set({ isDragging: false }),
+        return true;
+    },
 
-  clearSelection: () => set({
-    isDragging: false,
-    isSelecting: false,
-    startSelection: null,
-    selectionEnd: null,
-    selectedIds: [],
-  }),
+    placeCapturedClips: (track, colIdx) => {
+        const { capturedClips, clips, patterns, pRows, pCols } = get();
 
-  // Import / Export
+        if (!capturedClips?.length || !Number.isInteger(track) || !Number.isInteger(colIdx)) {
+            return false;
+        }
+
+        const placement = capturedClips.map(({
+            patternId, trackOffset, columnOffset, length, name,
+        }) => ({
+            patternId,
+            track: track + trackOffset,
+            start: colIdx + columnOffset,
+            length,
+            ...(typeof name === "string" ? { name } : {}),
+        }));
+
+        const patternIds = new Set(patterns.map(pattern => pattern.id));
+        const blocked = placement.some(clip =>
+            clip.track < 0 ||
+            clip.track >= pRows ||
+            clip.start < 0 ||
+            clip.start + clip.length > pCols ||
+            !patternIds.has(clip.patternId) ||
+            clips.some(existing =>
+                existing.track === clip.track &&
+                existing.start < clip.start + clip.length &&
+                clip.start < existing.start + existing.length
+            )
+        );
+
+        if (blocked) return false;
+
+        let nextId = Date.now();
+        for (const clip of clips) {
+            if (Number.isSafeInteger(clip.id)) nextId = Math.max(nextId, clip.id + 1);
+        }
+
+        get()._mutate({
+            clips: [...clips, ...placement.map(clip => ({ ...clip, id: nextId++ }))],
+        });
+
+        return true;
+    },
+
+    setPWidth: newPWidth => {
+        const { pRows, playlistTracks } = get();
+
+        get()._mutate({
+            pCols: newPWidth,
+            playlistTracks: buildPlaylistTracks(pRows, playlistTracks),
+        });
+    },
+
+    setPHeight: newPHeight => {
+        const { playlistTracks } = get();
+
+        get()._mutate({
+            pRows: newPHeight,
+            playlistTracks: buildPlaylistTracks(newPHeight, playlistTracks),
+        });
+    },
+
+    setPCols: value => {
+        const { pRows, playlistTracks } = get();
+
+        get()._mutate({
+            pCols: value,
+            playlistTracks: buildPlaylistTracks(pRows, playlistTracks),
+        });
+    },
+
+    setPRows: value => {
+        const { playlistTracks } = get();
+
+        get()._mutate({
+            pRows: value,
+            playlistTracks: buildPlaylistTracks(value, playlistTracks),
+        });
+    },
+
+    renameTrack: (trackId, newName) => {
+        get()._mutate({
+            playlistTracks: get().playlistTracks.map(track =>
+                track.id === trackId ? { ...track, name: newName } : track
+            ),
+        });
+    },
+
+    setSelection: (start, end) => {
+        const first = Math.min(start, end);
+        const last = Math.max(start, end);
+
+        set({
+            isDragging: true,
+            isSelecting: true,
+            startSelection: first,
+            selectionEnd: last,
+            selectedIds: Array.from({ length: last - first + 1 }, (_, i) => first + i),
+        });
+    },
+
+    stopSelection: () => set({ isDragging: false }),
+
+    clearSelection: () => set({
+        isDragging: false,
+        isSelecting: false,
+        startSelection: null,
+        selectionEnd: null,
+        selectedIds: [],
+    }),
 });
