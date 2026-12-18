@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getAutomationDefinition, readAutomationValue, channelKey, MASTER } from "../FXChain/fxSettings";
 import { useChannelStore } from "../../stores/useChannelStore/useChannelStore";
+import { PiBezierCurveDuotone } from "react-icons/pi";
 
 const clampRatio = value => Math.max(0, Math.min(1, value));
 
@@ -356,7 +357,7 @@ export default function AutomationLanes({ automations, totalSteps, colors, onCom
         }}
         className="sticky left-0 z-10 w-(--playlist-label-width) shrink-0 border-r px-2 py-2 text-xs"
       >
-        Automations
+        <PiBezierCurveDuotone size={30} title="Automations"/>
       </div>
 
       <div className="min-w-0 flex-1 bg-gray-900">

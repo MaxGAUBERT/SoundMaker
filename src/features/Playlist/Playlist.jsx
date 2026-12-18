@@ -17,6 +17,7 @@ import { useGlobalColorContext } from "../../Contexts/UI/GlobalColorContext";
 import { useTransport } from "../../Contexts/features/TransportContext";
 import PatternPicker from "./PatternPicker";
 import AutomationLanes from "./AutomationLanes";
+import { PiTrash } from "react-icons/pi";
 
 const MIN_COLUMN_WIDTH = 34;
 const LABEL_WIDTH = 80;
@@ -689,7 +690,7 @@ const Playlist = memo(() => {
             title="Clips per click"
             className="h-6 w-12 rounded border border-gray-600 bg-gray-800 px-1 text-white disabled:opacity-50"
           />
-          <button onClick={clearAllCells}>Delete All</button>
+          <button onClick={clearAllCells}> <PiTrash size={20} title="Delete All Clips" /></button>
         </div>
 
         <PatternPicker
