@@ -1,3 +1,4 @@
+import { useStepsSlider } from "../../hooks/useStepsSlider";
 import React, { useCallback, useEffect, useMemo } from "react";
 import { ImPencil } from "react-icons/im";
 import { HiPaintBrush } from "react-icons/hi2";
@@ -67,22 +68,22 @@ const ChordSelector = React.memo(({ selectedChordType, onChordTypeChange, disabl
   );
 });
 
-const ColsSlider = React.memo(({ cols, onColsChange }) => {
+const StepsSlider = React.memo(function StepsSlider({ width, setWidth }) {
+  const slider = useStepsSlider(width, setWidth);
   return (
     <div className="flex items-center gap-2 ml-4">
       <label htmlFor="cols-slider" className="text-sm text-gray-300">
-        {cols} steps
+        {slider.value} steps
       </label>
       <input
         id="cols-slider"
         type="range"
         min={8}
-        max={128}
-        value={cols}
+        max={1024}
+        {...slider}
         step={4}
-        onChange={onColsChange}
         className="w-20 accent-green-600"
-        aria-label={`Grid columns: ${cols}`}
+        aria-label="Grid columns"
       />
     </div>
   );
@@ -112,9 +113,6 @@ export const TopBar = ({
     setSelectedChordType(e.target.value);
   }, [setSelectedChordType]);
 
-  const handleColsChange = useCallback((e) => {
-    setWidth(Number(e.target.value));
-  }, [setWidth]);
 
    // 🎹 Ajout des raccourcis clavier
   useEffect(() => {
@@ -249,10 +247,7 @@ export const TopBar = ({
       />
 
       {/* Columns Slider */}
-      <ColsSlider
-        cols={width}
-        onColsChange={handleColsChange}
-      />
+      <StepsSlider width={width} setWidth={setWidth} />
 
     </div>
   );
@@ -261,19 +256,7 @@ export const TopBar = ({
 TopBar.displayName = 'TopBar';
 ModeButton.displayName = 'ModeButton';
 ChordSelector.displayName = 'ChordSelector';
-ColsSlider.displayName = 'ColsSlider';
 
-
-function areEqual (prevProps, nextProps) {
-  if (prevProps.selectedInstrument !== nextProps.selectedInstrument) return false;
-  if (prevProps.mode !== nextProps.mode) return false;
-  if (prevProps.toggleMode !== nextProps.toggleMode) return false;
-  if (prevProps.clearAll !== nextProps.clearAll) return false;
-  if (prevProps.selectedChordType !== nextProps.selectedChordType) return false;
-  if (prevProps.setSelectedChordType !== nextProps.setSelectedChordType) return false;
-  if (prevProps.onClose !== nextProps.onClose) return false;
-  return true;
-}
-export default React.memo(TopBar, areEqual);
+export default React.memo(TopBar);
 
 

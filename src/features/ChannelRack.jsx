@@ -1,4 +1,5 @@
-import { useState, useRef, useMemo, memo} from "react";
+import { useStepsSlider } from "../hooks/useStepsSlider";
+import { useState, useRef, useMemo, useCallback, memo } from "react";
 import { useChannelStore } from "../stores/useChannelStore/useChannelStore";
 import { useTransport } from "../Contexts/features/TransportContext";
 import { useGlobalColorContext } from "../Contexts/UI/GlobalColorContext";
@@ -11,27 +12,68 @@ import { BiRename } from "react-icons/bi";
 
 const iconButtonClass = "inline-grid size-7 shrink-0 place-items-center rounded! p-0! text-sm! hover:bg-gray-700 hover:text-white disabled:opacity-30";
 
-const Cell = memo(({ value, index, currentStep, isPlaying, onToggle, onFill, onClear }) => {
-  const state = useTransport();
-  
+const StepsSlider = memo(function StepsSlider({ width }) {
+  const setWidth = useChannelStore(s => s.setWidth);
+  const slider = useStepsSlider(width, setWidth);
+
+  return (
+    <div className="flex min-w-24 flex-1 items-center gap-1.5">
+      <input
+        type="range"
+        min={16}
+        max={1024}
+        {...slider}
+        aria-label="Pattern length in steps"
+        className="min-w-0 flex-1"
+      />
+      <span className="min-w-11 whitespace-nowrap text-right font-mono text-xs">
+        {slider.value} steps
+      </span>
+    </div>
+  );
+});
+
+const Cell = memo(({ value, index, playing, onToggle, onFill, onClear }) => {
   return (
     <button
       type="button"
       aria-label={`Step ${index + 1}`}
       aria-pressed={!!value}
       onClick={(e) => {
-        if (e.shiftKey) onFill();
-        else onToggle();
+        if (e.shiftKey) onFill(index);
+        else onToggle(index);
       }}
-      onContextMenu={(e) => { e.preventDefault(); onClear(); }}
+      onContextMenu={(e) => { e.preventDefault(); onClear(index); }}
       className="pad"
-      data-playing={index === currentStep && isPlaying && state.mode === "pattern"}
+      data-playing={playing}
     />
   );
 });
 
 
-const ChannelRow = memo(({ ch, index, currentPatternID, currentStep, isPlaying, width,
+const StepsGrid = memo(function StepsGrid({ grid, width, onToggle, onFill, onClear }) {
+  const { currentStep, isPlaying, mode } = useTransport();
+  const activeStep = isPlaying && mode === "pattern" ? currentStep : -1;
+  const visibleSteps = useMemo(() => grid.slice(0, width), [grid, width]);
+
+  return (
+    <div className="pads grid" style={{ gridTemplateColumns: `repeat(${width}, minmax(14px, 1fr))` }}>
+      {visibleSteps.map((value, index) => (
+        <Cell
+          key={index}
+          value={value}
+          index={index}
+          playing={index === activeStep}
+          onToggle={onToggle}
+          onFill={onFill}
+          onClear={onClear}
+        />
+      ))}
+    </div>
+  );
+});
+
+const ChannelRow = memo(({ ch, index, currentPatternID, width,
   colorsComponent, canDelete, isDragging, dragOverIndex, dragIndexRef,
   toggleCell, fillSteps, clearCell, renameChannel, loadSample, deleteChannel, 
   moveChannel, setDragOverIndex, setIsDragging, updateDuration, updateMute, clearSteps, fxSlot, updateFXSlot
@@ -66,11 +108,17 @@ const ChannelRow = memo(({ ch, index, currentPatternID, currentStep, isPlaying, 
     setIsDragging(false);
   }
 
-  const duration = useChannelStore(s =>
-    s.patterns
-     .find(p => p.id === currentPatternID)
-     ?.ch.find(c => c.id === ch.id)
-     ?.duration ?? "4n"
+  const onToggle = useCallback(
+    step => toggleCell(currentPatternID, ch.id, step),
+    [toggleCell, currentPatternID, ch.id]
+  );
+  const onFill = useCallback(
+    step => fillSteps(currentPatternID, ch.id, step, fillValue, true),
+    [fillSteps, currentPatternID, ch.id, fillValue]
+  );
+  const onClear = useCallback(
+    step => clearCell(currentPatternID, ch.id, step),
+    [clearCell, currentPatternID, ch.id]
   );
 
 
@@ -158,7 +206,7 @@ const ChannelRow = memo(({ ch, index, currentPatternID, currentStep, isPlaying, 
 
       <span className="tool-label">Note</span>
       <select
-        value={duration}
+        value={ch.duration ?? "4n"}
         aria-label="Note duration"
         title="Note duration"
         className="h-7 w-12 shrink-0 rounded bg-gray-800 px-1 text-xs text-white"
@@ -214,7 +262,7 @@ const ChannelRow = memo(({ ch, index, currentPatternID, currentStep, isPlaying, 
         </select>
 
         <button
-          onClick={() => fillSteps(currentPatternID, ch.id, 0, fillValue, true)}
+          onClick={() => onFill(0)}
           type="button"
           className={iconButtonClass}
           title={`Fill every ${fillValue} steps`}
@@ -244,20 +292,7 @@ const ChannelRow = memo(({ ch, index, currentPatternID, currentStep, isPlaying, 
       </div>
 
       </div>
-      <div className="pads grid" style={{ gridTemplateColumns: `repeat(${width}, minmax(14px, 1fr))` }}>
-        {ch.grid.slice(0, width).map((cell, i) => (
-          <Cell
-            key={i}
-            value={cell}
-            index={i}
-            currentStep={currentStep}
-            isPlaying={isPlaying}
-            onToggle={() => toggleCell(currentPatternID, ch.id, i)}
-            onFill={() => fillSteps(currentPatternID, ch.id, i, fillValue, true)}
-            onClear={() => clearCell(currentPatternID, ch.id, i)}
-          />
-        ))}
-      </div>
+      <StepsGrid grid={ch.grid} width={width} onToggle={onToggle} onFill={onFill} onClear={onClear} />
     </div>
   );
 });
@@ -270,7 +305,6 @@ export default function ChannelRack() {
   const currentPatternID = useChannelStore(s => s.currentPatternID);
   const currentPattern   = useChannelStore(s => s.getCurrentPattern());
   const [showRename, setShowRename] = useState(false);
-  const setWidth             = useChannelStore(s => s.setWidth);
   const setCurrentPatternID  = useChannelStore(s => s.setCurrentPatternID);
   const toggleCell           = useChannelStore(s => s.toggleCell);
   const clearCell            = useChannelStore(s => s.clearCell);
@@ -290,7 +324,6 @@ export default function ChannelRack() {
   const updateFXSlot         = useChannelStore(s => s.updateFXSlot);
   const fxSlots = useMemo(() => getFXSlots(patterns), [patterns]);
   const { colorsComponent } = useGlobalColorContext();
-  const { isPlaying, currentStep } = useTransport();
 
   const dragIndexRef = useRef(null);
   const [dragOverIndex, setDragOverIndex] = useState(null);
@@ -367,12 +400,7 @@ export default function ChannelRack() {
 
         </div>
 
-        <div className="flex min-w-24 flex-1 items-center gap-1.5">
-          <input type="range" min={16} max={128} value={width} onChange={e => setWidth(Number(e.target.value))} aria-label="Pattern length in steps" className="min-w-0 flex-1" />
-          <span style={{ color: colorsComponent.Text }} className="flex min-w-11 items-center justify-end gap-1 font-mono text-xs">
-            {width} steps
-          </span>
-        </div>
+        <StepsSlider width={width} />
         {currentPattern && (
           <button type="button" onClick={handleAddChannel} title="Add channel" className="add-channel">
             <IoAddOutline /><span>Channel</span>
@@ -390,9 +418,7 @@ export default function ChannelRack() {
                 ch={ch}
                 index={index}
                 currentPatternID={currentPatternID}
-                currentStep={currentStep}
                 width={width}
-                isPlaying={isPlaying}
                 colorsComponent={colorsComponent}
                 canDelete={canDelete}
                 isDragging={isDragging}
